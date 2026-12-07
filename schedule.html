@@ -83,6 +83,8 @@
   .row .date small{display:block;font-weight:500;color:var(--muted);font-size:12px}
   .row .ttl{font-weight:700}
   .row .en{color:var(--muted);font-size:13px;line-height:1.4}
+  .row .vid{margin-top:3px;font-size:13px;line-height:1.4;color:var(--ink)}
+  .row .vid b{display:inline-block;font-size:11px;font-weight:700;color:var(--accent);background:var(--accent-soft);border-radius:4px;padding:0 5px;margin-right:6px}
   .row .n{text-align:right;color:var(--muted);font-size:12px;padding-top:2px}
   .row.exam{background:var(--exam-soft)} .row.hol{background:var(--hol-soft)} .row.event{background:var(--event-soft)}
   .row.past{opacity:.5}
@@ -135,6 +137,7 @@
         <div class="label" id="todayLabel">오늘</div>
         <div class="today-title" id="todayTitle"></div>
         <div class="today-en" id="todayEn"></div>
+        <div class="today-en" id="todayVid" style="margin-top:6px"></div>
         <div class="today-en" id="tomorrow" style="margin-top:8px"></div>
       </div>
       <div class="next">
@@ -160,6 +163,7 @@
     <div class="legend">
       <span class="tag t-read">읽기</span><span class="tag t-speak">말하기</span><span class="tag t-review">복습</span>
       <span class="tag t-exam">시험</span><span class="tag t-hol">휴일</span><span class="tag t-event">행사</span>
+      <span class="muted" style="font-size:13px">🎬 = 4교시 비디오 수업</span>
     </div>
     <div id="weeks" style="display:grid;gap:12px"></div>
   </section>
@@ -209,6 +213,26 @@
       <p><b>수료</b>: 2학기 이하 (400시간 이하) + 출석 70% + 시험 70%</p>
       <p class="muted">출석이나 시험이 70% 미만이면 수료도 졸업도 아닙니다.</p>
       <p class="muted">결석할 때는 미리 연락하기 · 쉬는 시간에도 한국어로!</p>
+    </div>
+
+    <div class="card wcard">
+      <h2>비디오 수업 (4교시)</h2>
+      <p class="muted">듣기 능력 · 듣고 말하기 (묘사, 서술, 토론) · 일상 단어와 관용 표현 · 한국 문화</p>
+      <div class="bar num" role="img" aria-label="기말 40%, 중간 30%, 퀴즈 20%, 평소 10%">
+        <span style="width:40%;background:var(--exam)">기말 40</span><span style="width:30%;background:var(--read)">중간 30</span><span style="width:20%;background:var(--speak)">퀴즈 20</span><span style="width:10%;background:var(--review)">10</span>
+      </div>
+      <p class="muted">평소 점수 10% = 출석, 참여, 태도 · 퀴즈 12월 18일 (6A 1–4과) · 1월 29일 (6B 1–4과)</p>
+      <div class="tasks">
+        <div class="task"><b>드라마</b><span>나의 흑역사 오답노트 · 초인가족 · 존경하는 재판장님, 이상입니다</span></div>
+        <div class="task"><b>뉴스 · 교양</b><span>무인화, 자동화에 ‘소비 세대차’ · 더 좁아진 취업문, ‘직무능력 혼란’ · 세상의 모든 법칙</span></div>
+        <div class="task"><b>강연 · 토크쇼</b><span>말하는 대로 · 신동엽의 고수외전</span></div>
+      </div>
+      <ul>
+        <li>한 과 = 2일: <b>1일</b> 보기 전 활동 (내용 추측) → 비디오 보기 → 내용 정리 (1) · <b>2일</b> 내용 정리 (2) → 내용 이해 질문 / 표현 → 활동</li>
+        <li>숙제: 단어 예습 · 단어/표현으로 짧은 문장 만들기</li>
+        <li>동영상은 안 주고 <b>mp3</b>를 줍니다</li>
+        <li>시험에는 단어 목록의 <b>굵은 단어 (★)</b>가 나옵니다</li>
+      </ul>
     </div>
 
     <div class="card wcard">
@@ -294,10 +318,43 @@ const DAYS = [
   ["2027-02-19",49,"exam",["시험","기말 인터뷰","Final interview"]],
   ["2027-02-22",50,"event",["행사","졸업식","Graduation ceremony"]],
 ];
+// 4교시 비디오 (6급 비디오 수업계획표, photo 2026-12-07): date -> what the video class does that day
+const VID = (() => {
+  const v = {}, put = (days, t) => days.forEach(d => v[(d < "06" ? "2027-" : "2026-") + d] = t);
+  put(["12-03"], "첫날 복습");
+  put(["12-04","12-07"], "6A 1과 · 나의 흑역사 오답 노트 1");
+  put(["12-08","12-09"], "6A 2과 · 나의 흑역사 오답 노트 2");
+  put(["12-10"], "6A 1–2과 복습");
+  put(["12-11","12-14"], "6A 3과 · 나의 흑역사 오답 노트 3");
+  put(["12-15","12-16"], "6A 4과 · 나의 흑역사 오답 노트 4");
+  put(["12-17"], "6A 3–4과 복습");
+  put(["12-18"], "6A 1–4과 퀴즈 ①");
+  put(["12-21","12-22"], "6A 5과 · 말하는 대로 1");
+  put(["12-23","12-24"], "6A 6과 · 말하는 대로 2");
+  put(["01-04"], "6A 5–6과 복습");
+  put(["01-05","01-06"], "6A 7과 · 세상의 모든 법칙 1");
+  put(["01-07","01-08"], "6A 8과 · 세상의 모든 법칙 2");
+  put(["01-11"], "6A 7–8과 복습");
+  put(["01-12"], "중간 복습");
+  put(["01-14","01-15"], "6B 1과 · 무인화, 자동화에 ‘소비 세대차’");
+  put(["01-18","01-19"], "6B 2과 · 초인가족 1");
+  put(["01-21"], "6B 1–2과 복습");
+  put(["01-25","01-26"], "6B 3과 · 초인가족 2");
+  put(["01-27","01-28"], "6B 4과 · 초인가족 3");
+  put(["01-29"], "6B 3–4과 복습 / 6B 1–4과 퀴즈 ②");
+  put(["02-01","02-02"], "6B 5과 · 신동엽의 고수외전 1");
+  put(["02-03","02-04"], "6B 6과 · 신동엽의 고수외전 2");
+  put(["02-05"], "6B 5–6과 복습");
+  put(["02-10","02-11"], "6B 7과 · 더 좁아진 취업문, ‘직무능력 혼란’");
+  put(["02-12","02-15"], "6B 8–9과 · 존경하는 재판장님, 이상입니다");
+  put(["02-16"], "6B 7–8과 복습");
+  put(["02-17"], "기말 복습");
+  return v;
+})();
 const KEYS = [
-  ["2026-12-18","퀴즈 1","1–2과","exam"],["2027-01-13","중간 필기시험","읽기·말하기·비디오","exam"],
+  ["2026-12-18","퀴즈 1","1–2과 · 비디오 6A 1–4과","exam"],["2027-01-13","중간 필기시험","읽기·말하기·비디오","exam"],
   ["2027-01-20","중간 인터뷰","","exam"],["2027-01-22","현장학습","","event"],
-  ["2027-01-29","퀴즈 2","5–6과","exam"],["2027-02-18","기말 필기시험","읽기·말하기·비디오","exam"],
+  ["2027-01-29","퀴즈 2","5–6과 · 비디오 6B 1–4과","exam"],["2027-02-18","기말 필기시험","읽기·말하기·비디오","exam"],
   ["2027-02-19","기말 인터뷰","","exam"],["2027-02-22","졸업식","","event"],
 ];
 const WD = "일월화수목금토";
@@ -327,7 +384,7 @@ function rowHtml(d) {
   return `<div class="row ${rcls}${past ? " past" : ""}${isToday ? " today" : ""}">
     <div class="date num">${dateTxt}</div>
     <div class="tagcell"><span class="tag ${tcls}">${esc(tag)}</span></div>
-    <div class="body"><div class="ttl">${esc(title)}${isToday ? '<span class="pill">오늘</span>' : ""}</div><div class="en">${esc(en)}</div></div>
+    <div class="body"><div class="ttl">${esc(title)}${isToday ? '<span class="pill">오늘</span>' : ""}</div><div class="en">${esc(en)}</div>${VID[iso] ? `<div class="vid"><b>🎬 비디오</b>${esc(VID[iso])}</div>` : ""}</div>
     <div class="n num">${n ?? ""}</div></div>`;
 }
 document.getElementById("weeks").innerHTML = weeks.map((w, i) => {
@@ -356,6 +413,7 @@ if (TODAY < DAYS[0][0]) {
   T("todayLabel").textContent = `오늘 · ${md(TODAY)} (${wd(TODAY)})${todayRow[1] ? ` · ${todayRow[1]}일째` : ""}`;
   T("todayTitle").textContent = todayRow[1] && !/복습|시험|퀴즈|인터뷰|현장|졸업/.test(title) ? `${tag} · ${title}` : title;
   T("todayEn").textContent = en;
+  if (VID[TODAY]) T("todayVid").textContent = "🎬 비디오: " + VID[TODAY];
 } else if (nextClass) {
   T("todayLabel").textContent = `오늘 · ${md(TODAY)} (${wd(TODAY)})`;
   T("todayTitle").textContent = "수업 없는 날";
@@ -367,7 +425,7 @@ if (TODAY < DAYS[0][0]) {
 }
 if (nextClass) {
   const [tag, title] = info(nextClass);
-  T("tomorrow").textContent = `다음 수업 ${md(nextClass[0])} (${wd(nextClass[0])}): ${/^(읽기|말하기) \d과$/.test(tag) ? tag + " · " : ""}${title}`;
+  T("tomorrow").textContent = `다음 수업 ${md(nextClass[0])} (${wd(nextClass[0])}): ${/^(읽기|말하기) \d과$/.test(tag) ? tag + " · " : ""}${title}${VID[nextClass[0]] ? " · 🎬 " + VID[nextClass[0]] : ""}`;
 }
 const nextExam = KEYS.find(k => k[3] === "exam" && k[0] >= TODAY);
 if (nextExam) {
