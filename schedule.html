@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>6급 수업계획표</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+  /* Layout: one column — "now" panel, key-date strip, week-by-week timeline, then the course rules. Colours follow the paper 계획표 (green = exam, peach = holiday, yellow = field trip). */
+  :root{
+    --bg:#f2f4f6; --surface:#ffffff; --ink:#18212b; --muted:#5b6673; --line:#dbe1e7;
+    --accent:#8a1f2d; --accent-soft:#f6e5e7;
+    --read:#2c66ad; --read-soft:#e3edf8; --speak:#b8561c; --speak-soft:#fbe9dd;
+    --review:#5f6975; --review-soft:#eceff2;
+    --exam:#0f6b46; --exam-soft:#d3f0e2; --hol:#9c431a; --hol-soft:#fde2d2; --event:#7d5f00; --event-soft:#fff0b8;
+    --font:"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;
+  }
+  @media (prefers-color-scheme:dark){
+    :root:not([data-theme="light"]){
+      --bg:#10151a; --surface:#182028; --ink:#e7ecf1; --muted:#9aa6b2; --line:#29333d;
+      --accent:#f08a98; --accent-soft:#3a1f25;
+      --read:#8fb8ef; --read-soft:#1d2c3e; --speak:#f2a273; --speak-soft:#3a2619;
+      --review:#a9b3be; --review-soft:#232c35;
+      --exam:#72d9a8; --exam-soft:#173527; --hol:#f4a77f; --hol-soft:#3b2318; --event:#e8c75a; --event-soft:#352c10;
+      color-scheme:dark;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#10151a; --surface:#182028; --ink:#e7ecf1; --muted:#9aa6b2; --line:#29333d;
+    --accent:#f08a98; --accent-soft:#3a1f25;
+    --read:#8fb8ef; --read-soft:#1d2c3e; --speak:#f2a273; --speak-soft:#3a2619;
+    --review:#a9b3be; --review-soft:#232c35;
+    --exam:#72d9a8; --exam-soft:#173527; --hol:#f4a77f; --hol-soft:#3b2318; --event:#e8c75a; --event-soft:#352c10;
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--font);
+    padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 56px}
+  .wrap{max-width:820px;margin:0 auto;display:grid;gap:22px}
+  h1{font-size:26px;font-weight:700;margin:0;text-wrap:balance;letter-spacing:-.01em}
+  h2{font-size:17px;font-weight:700;margin:0 0 10px;text-wrap:balance}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+  .sub{color:var(--muted);font-size:14px;margin-top:2px}
+  .num{font-variant-numeric:tabular-nums}
+
+  /* now panel */
+  .now{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;display:grid;gap:14px}
+  .now-grid{display:grid;grid-template-columns:1.3fr 1fr;gap:16px}
+  @media (max-width:600px){.now-grid{grid-template-columns:1fr}}
+  .label{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.04em}
+  .today-title{font-size:20px;font-weight:700;margin-top:2px}
+  .today-en{color:var(--muted);font-size:14px}
+  .next{border-left:3px solid var(--exam);padding-left:12px}
+  .next .dday{font-size:30px;font-weight:700;color:var(--exam);line-height:1.1}
+  .progress{height:8px;border-radius:99px;background:var(--review-soft);overflow:hidden}
+  .progress span{display:block;height:100%;background:var(--accent)}
+  .prog-row{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-top:6px}
+
+  /* key dates */
+  .keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  @media (max-width:640px){.keys{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .key{border-radius:12px;padding:10px 12px;background:var(--exam-soft);color:var(--ink);display:grid;gap:2px}
+  .key.event{background:var(--event-soft)}
+  .key b{font-size:14px}
+  .key .d{font-size:13px;color:var(--muted)}
+  .key .dd{font-size:13px;font-weight:700;color:var(--exam)}
+  .key.event .dd{color:var(--event)}
+  .key.past{opacity:.5}
+
+  /* timeline */
+  .legend{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+  .tag{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:2px 7px;white-space:nowrap}
+  .t-read{background:var(--read-soft);color:var(--read)} .t-speak{background:var(--speak-soft);color:var(--speak)}
+  .t-review{background:var(--review-soft);color:var(--review)} .t-exam{background:var(--exam-soft);color:var(--exam)}
+  .t-hol{background:var(--hol-soft);color:var(--hol)} .t-event{background:var(--event-soft);color:var(--event)}
+  .week{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .week-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted)}
+  .week-h b{color:var(--ink);font-size:14px}
+  .row{display:grid;grid-template-columns:78px 74px minmax(0,1fr) 34px;gap:10px;align-items:start;padding:9px 14px;border-top:1px solid var(--line)}
+  .row:first-of-type{border-top:0}
+  .row .date{font-weight:700;font-size:14px}
+  .row .date small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+  .row .ttl{font-weight:700}
+  .row .en{color:var(--muted);font-size:13px;line-height:1.4}
+  .row .n{text-align:right;color:var(--muted);font-size:12px;padding-top:2px}
+  .row.exam{background:var(--exam-soft)} .row.hol{background:var(--hol-soft)} .row.event{background:var(--event-soft)}
+  .row.past{opacity:.5}
+  .row.today{box-shadow:inset 4px 0 0 var(--accent)}
+  .pill{display:inline-block;margin-left:6px;font-size:11px;font-weight:700;color:var(--surface);background:var(--accent);border-radius:99px;padding:1px 7px;vertical-align:2px}
+  @media (max-width:520px){
+    .row{grid-template-columns:62px minmax(0,1fr) 28px}
+    .row .tagcell{grid-column:2;grid-row:1}
+    .row .body{grid-column:2}
+    .row .n{grid-column:3;grid-row:1}
+    .row .date{grid-row:1 / span 2}
+  }
+
+  /* info */
+  .info{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  @media (max-width:640px){.info{grid-template-columns:1fr}}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
+  .card p{margin:0 0 8px} .card p:last-child{margin-bottom:0}
+  .card ul{margin:0;padding-left:18px;display:grid;gap:4px}
+  .muted{color:var(--muted);font-size:13px}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  td{padding:5px 0;border-top:1px solid var(--line);vertical-align:top}
+  tr:first-child td{border-top:0}
+  td:last-child{text-align:right;font-weight:700;white-space:nowrap;padding-left:10px}
+  .bar{display:flex;height:22px;border-radius:7px;overflow:hidden;margin:6px 0 10px;font-size:11px;font-weight:700}
+  .bar span{display:flex;align-items:center;justify-content:center;color:var(--surface);min-width:0;overflow:hidden;white-space:nowrap}
+  .copy{font:inherit;font-size:12px;font-weight:700;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:7px;padding:2px 8px;cursor:pointer;margin-left:6px}
+  .copy:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .sel{user-select:all}
+  .wcard{grid-column:1 / -1}
+  .tasks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:4px 0 12px}
+  @media (max-width:640px){.tasks{grid-template-columns:1fr}}
+  .task{background:var(--read-soft);border-radius:10px;padding:10px 12px;display:grid;gap:2px}
+  .task b{color:var(--read)} .task span{font-size:13px} .task small{font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <a href="./" style="color:var(--accent);font-weight:700;text-decoration:none;font-size:14px">‹ 6급 단어장 · Word list</a>
+  <header>
+    <div class="eyebrow">2026 겨울 학기 · 서강 한국어</div>
+    <h1>6급 읽기·말하기 수업계획표</h1>
+    <div class="sub">12월 3일 – 2월 22일 · 50일 · 200시간</div>
+  </header>
+
+  <section class="now" aria-label="오늘">
+    <div class="now-grid">
+      <div>
+        <div class="label" id="todayLabel">오늘</div>
+        <div class="today-title" id="todayTitle"></div>
+        <div class="today-en" id="todayEn"></div>
+        <div class="today-en" id="tomorrow" style="margin-top:8px"></div>
+      </div>
+      <div class="next">
+        <div class="label">다음 시험</div>
+        <div class="dday num" id="nextD"></div>
+        <div id="nextName" style="font-weight:700"></div>
+        <div class="today-en" id="nextDate"></div>
+      </div>
+    </div>
+    <div>
+      <div class="progress"><span id="progBar"></span></div>
+      <div class="prog-row num"><span id="progTxt"></span><span>50일 중</span></div>
+    </div>
+  </section>
+
+  <section aria-label="중요한 날">
+    <h2>중요한 날</h2>
+    <div class="keys" id="keys"></div>
+  </section>
+
+  <section aria-label="주별 일정">
+    <h2>주별 일정</h2>
+    <div class="legend">
+      <span class="tag t-read">읽기</span><span class="tag t-speak">말하기</span><span class="tag t-review">복습</span>
+      <span class="tag t-exam">시험</span><span class="tag t-hol">휴일</span><span class="tag t-event">행사</span>
+    </div>
+    <div id="weeks" style="display:grid;gap:12px"></div>
+  </section>
+
+  <section class="info" aria-label="수업 안내">
+    <div class="card">
+      <h2>하루 시간표</h2>
+      <table class="num">
+        <tr><td>1교시 읽기 / 말하기</td><td>09:00–09:50</td></tr>
+        <tr><td>2교시 읽기 / 말하기</td><td>10:00–10:50</td></tr>
+        <tr><td>3교시 쓰기 (복습 + 쓰기)</td><td>11:10–12:00</td></tr>
+        <tr><td>4교시 비디오 (듣기)</td><td>12:10–13:00</td></tr>
+      </table>
+      <p class="muted" style="margin-top:10px">한 과 = 5일: 1일 읽기 I · 2일 읽기 II · 3일 말하기 I · 4일 말하기 II · 5일 복습</p>
+    </div>
+
+    <div class="card">
+      <h2>평가</h2>
+      <p class="muted">어휘·문법 / 대화 쓰기 / 읽기</p>
+      <div class="bar num" role="img" aria-label="기말 40%, 중간 30%, 퀴즈 20%, 평소 10%">
+        <span style="width:40%;background:var(--exam)">기말 40</span><span style="width:30%;background:var(--read)">중간 30</span><span style="width:20%;background:var(--speak)">퀴즈 20</span><span style="width:10%;background:var(--review)">10</span>
+      </div>
+      <p class="muted">평소 점수 10% = 출결, 숙제, 참여 태도</p>
+      <p class="muted" style="margin-top:12px">인터뷰 시험 (따로 계산)</p>
+      <div class="bar num" role="img" aria-label="기말 인터뷰 70%, 중간 인터뷰 20%, 평소 말하기 10%">
+        <span style="width:70%;background:var(--accent)">기말 인터뷰 70</span><span style="width:20%;background:var(--speak)">중간 20</span><span style="width:10%;background:var(--review)">10</span>
+      </div>
+      <p class="muted">평소 말하기 실력 10%</p>
+    </div>
+
+    <div class="card">
+      <h2>출석 규칙</h2>
+      <ul>
+        <li><b>70% 이상</b> 출석 = 200시간 중 <b class="num">140시간</b></li>
+        <li><b class="num">60시간</b> 이상 결석하면 유급 (= 하루 4시간 × 15일)</li>
+        <li>지각 / 조퇴 <b>3번 = 결석 1번</b></li>
+        <li>시작 후 5–25분 = 지각, 25분 넘으면 결석</li>
+        <li>끝나기 전 5–25분 = 조퇴, 25분 넘으면 결석</li>
+        <li>다음 급: 출석 70% 이상 + <b>모든 성적 C 이상</b></li>
+        <li>재등록 신청일 기준으로도 출석 70% 이상</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>졸업 · 수료</h2>
+      <p><b>졸업</b>: 서강에서 3학기 이상 (600시간 이상) + 출석 70% + 시험 70%</p>
+      <p><b>수료</b>: 2학기 이하 (400시간 이하) + 출석 70% + 시험 70%</p>
+      <p class="muted">출석이나 시험이 70% 미만이면 수료도 졸업도 아닙니다.</p>
+      <p class="muted">결석할 때는 미리 연락하기 · 쉬는 시간에도 한국어로!</p>
+    </div>
+
+    <div class="card wcard">
+      <h2>쓰기 수업 (3교시)</h2>
+      <p class="muted">쓰기 = 읽기·말하기 복습 (단어, 표현, 문법, 내용). 선생님이 고쳐 준 것은 꼭 확인하기.</p>
+      <div class="bar num" role="img" aria-label="과제 90%, 평소 10%">
+        <span style="width:90%;background:var(--read)">과제 90 (3편 × 30)</span><span style="width:10%;background:var(--review)">10</span>
+      </div>
+      <div class="tasks">
+        <div class="task"><b>5과 · 우리나라의 음식</b><span>Food of my country</span><small>읽기 2과 한국 음식 무렵 (12월 중순쯤 예상)</small></div>
+        <div class="task"><b>11과 · 사회적 사건·사고</b><span>A social incident or accident</span><small>말하기 4과 무렵 (1월 초쯤 예상)</small></div>
+        <div class="task"><b>14과 · 인구 문제</b><span>Population problems</span><small>읽기 6과 지구촌 70억 명 무렵 (1월 말쯤 예상)</small></div>
+      </div>
+      <ul>
+        <li>과제마다 <b>2번 제출</b>: 1차 <b class="num">15점</b> → 고쳐서 2차 <b class="num">15점</b></li>
+        <li>1차: 과제 받고 <b>일주일 안에</b> · 2차: 돌려받고 <b>일주일 안에</b></li>
+        <li>늦으면 <b>하루에 −1점</b></li>
+        <li>평가: 구성, 내용, 어휘·표현 수준, 길이, 정확성</li>
+        <li>수업 중 음식 금지 · 지각하면 조용히 들어오기 · 늦은 저녁에 연락/숙제 보내지 않기</li>
+      </ul>
+      <p class="muted">언제 받는지는 아직 몰라요. 위의 시기는 비슷한 주제의 수업으로 짐작한 것입니다.</p>
+    </div>
+  </section>
+</div>
+
+<script>
+const LESSON = {
+  r1:["읽기 1과","우리 시대의 선비","The seonbi (scholar-gentleman) of our time"],
+  s1:["말하기 1과","존경하는 인물에 대하여 (인물 소개하기)","A person I respect — introducing a person"],
+  r2:["읽기 2과","한국 음식","Korean food"],
+  s2:["말하기 2과","한국어로 대화할 때 어려운 점에 대하여 (의견 말하기)","What's hard when talking in Korean — giving opinions"],
+  r3:["읽기 3과","세종의 리더십","King Sejong's leadership"],
+  s3:["말하기 3과","앞으로 하고 싶은 일에 대하여 (설득하기)","What I want to do next — persuading"],
+  r4:["읽기 4과","국민 참여 재판","Citizen participation trials (Korea's jury trials)"],
+  s4:["말하기 4과","사회적 사건에 대하여 (사회적 사건 보고하기)","Social incidents — reporting an event"],
+  r5:["읽기 5과","시골집 정서 아파트 정서","Country-house feeling vs apartment feeling"],
+  s5:["말하기 5과","고향의 지형과 기후에 대하여 (묘사하기)","Your hometown's landscape and climate — describing"],
+  r6:["읽기 6과","지구촌 70억 명 시대","The age of 7 billion people on one planet"],
+  s6:["말하기 6과","환경보호를 위한 실천 사항에 대하여 (토의하기)","Everyday steps to protect the environment — discussing"],
+  r7:["읽기 7과","참선생님의 힘","The power of a true teacher"],
+  s7:["말하기 7과","한국 교육에 대하여 (문제 제기 및 대안 제시하기)","Korean education — raising problems, proposing alternatives"],
+  r8:["읽기 8과","시너지 효과","The synergy effect"],
+  s8:["말하기 8과","미래 사회에 대하여 (가설·가정 말하기)","Future society — hypotheses and 'what if'"],
+};
+// [date, class no. or null, kind, lesson key or [tag, title, english]]
+const DAYS = [
+  ["2026-12-03",1,"review",["복습","첫날 복습","First day: review"]],
+  ["2026-12-04",2,"read","r1"],["2026-12-07",3,"read","r1"],
+  ["2026-12-08",4,"speak","s1"],["2026-12-09",5,"speak","s1"],
+  ["2026-12-10",6,"review",["복습","복습 (1)","Review 1"]],
+  ["2026-12-11",7,"read","r2"],["2026-12-14",8,"read","r2"],
+  ["2026-12-15",9,"speak","s2"],["2026-12-16",10,"speak","s2"],
+  ["2026-12-17",11,"review",["복습","복습 (2)","Review 2"]],
+  ["2026-12-18",12,"exam",["시험","1–2과 퀴즈 1","Quiz 1 — lessons 1–2"]],
+  ["2026-12-21",13,"read","r3"],["2026-12-22",14,"read","r3"],
+  ["2026-12-23",15,"speak","s3"],["2026-12-24",16,"speak","s3"],
+  ["2026-12-25",null,"hol",["휴일","성탄절","Christmas — no class"]],
+  ["2026-12-28",null,"hol",["휴일","겨울 방학 (12월 28일–31일)","Winter break, 28–31 Dec"],"2026-12-31"],
+  ["2027-01-04",17,"review",["복습","복습 (3)","Review 3"]],
+  ["2027-01-05",18,"read","r4"],["2027-01-06",19,"read","r4"],
+  ["2027-01-07",20,"speak","s4"],["2027-01-08",21,"speak","s4"],
+  ["2027-01-11",22,"review",["복습","복습 (4)","Review 4"]],
+  ["2027-01-12",23,"review",["복습","중간 복습","Midterm review"]],
+  ["2027-01-13",24,"exam",["시험","중간 필기시험","Midterm written exam — 읽기 / 말하기 / 비디오"]],
+  ["2027-01-14",25,"read","r5"],["2027-01-15",26,"read","r5"],
+  ["2027-01-18",27,"speak","s5"],["2027-01-19",28,"speak","s5"],
+  ["2027-01-20",29,"exam",["시험","중간 인터뷰","Midterm interview"]],
+  ["2027-01-21",30,"review",["복습","복습 (5)","Review 5"]],
+  ["2027-01-22",31,"event",["행사","현장학습","Field trip"]],
+  ["2027-01-25",32,"read","r6"],["2027-01-26",33,"read","r6"],
+  ["2027-01-27",34,"speak","s6"],["2027-01-28",35,"speak","s6"],
+  ["2027-01-29",36,"exam",["시험","복습 (6) / 5–6과 퀴즈 2","Review 6 + Quiz 2 — lessons 5–6"]],
+  ["2027-02-01",37,"read","r7"],["2027-02-02",38,"read","r7"],
+  ["2027-02-03",39,"speak","s7"],["2027-02-04",40,"speak","s7"],
+  ["2027-02-05",41,"review",["복습","복습 (7)","Review 7"]],
+  ["2027-02-08",null,"hol",["휴일","설날 연휴","Lunar New Year — no class"]],
+  ["2027-02-09",null,"hol",["휴일","대체 휴일","Substitute holiday — no class"]],
+  ["2027-02-10",42,"read","r8"],["2027-02-11",43,"read","r8"],
+  ["2027-02-12",44,"speak","s8"],["2027-02-15",45,"speak","s8"],
+  ["2027-02-16",46,"review",["복습","복습 (8)","Review 8"]],
+  ["2027-02-17",47,"review",["복습","기말 복습","Final review"]],
+  ["2027-02-18",48,"exam",["시험","기말 필기시험","Final written exam — 읽기 / 말하기 / 비디오"]],
+  ["2027-02-19",49,"exam",["시험","기말 인터뷰","Final interview"]],
+  ["2027-02-22",50,"event",["행사","졸업식","Graduation ceremony"]],
+];
+const KEYS = [
+  ["2026-12-18","퀴즈 1","1–2과","exam"],["2027-01-13","중간 필기시험","읽기·말하기·비디오","exam"],
+  ["2027-01-20","중간 인터뷰","","exam"],["2027-01-22","현장학습","","event"],
+  ["2027-01-29","퀴즈 2","5–6과","exam"],["2027-02-18","기말 필기시험","읽기·말하기·비디오","exam"],
+  ["2027-02-19","기말 인터뷰","","exam"],["2027-02-22","졸업식","","event"],
+];
+const WD = "일월화수목금토";
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const dayOf = iso => new Date(iso + "T00:00:00Z");
+const wd = iso => WD[dayOf(iso).getUTCDay()];
+const md = iso => { const d = dayOf(iso); return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`; };
+const diff = (a, b) => Math.round((dayOf(b) - dayOf(a)) / 864e5);
+const info = d => typeof d[3] === "string" ? LESSON[d[3]] : d[3];
+
+// today in Seoul (a #d2027-01-13 hash previews another day)
+let TODAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(new Date());
+const h = location.hash.match(/^#d(\d{4}-\d{2}-\d{2})$/); if (h) TODAY = h[1];
+
+// weeks: start from the Monday of each date
+const monday = iso => { const d = dayOf(iso); const k = (d.getUTCDay() + 6) % 7; d.setUTCDate(d.getUTCDate() - k); return d.toISOString().slice(0, 10); };
+const weeks = [];
+for (const d of DAYS) { const m = monday(d[0]); let w = weeks.find(x => x.m === m); if (!w) weeks.push(w = { m, days: [] }); w.days.push(d); }
+
+function rowHtml(d) {
+  const [iso, n, kind] = d, [tag, title, en] = info(d), end = d[4];
+  const isToday = TODAY === iso || (end && TODAY >= iso && TODAY <= end);
+  const past = !isToday && (end || iso) < TODAY;
+  const tcls = { read: "t-read", speak: "t-speak", review: "t-review", exam: "t-exam", hol: "t-hol", event: "t-event" }[kind];
+  const rcls = { exam: "exam", hol: "hol", event: "event" }[kind] || "";
+  const dateTxt = end ? `${md(iso)}<small>– ${md(end)}</small>` : `${md(iso)}<small>${wd(iso)}요일</small>`;
+  return `<div class="row ${rcls}${past ? " past" : ""}${isToday ? " today" : ""}">
+    <div class="date num">${dateTxt}</div>
+    <div class="tagcell"><span class="tag ${tcls}">${esc(tag)}</span></div>
+    <div class="body"><div class="ttl">${esc(title)}${isToday ? '<span class="pill">오늘</span>' : ""}</div><div class="en">${esc(en)}</div></div>
+    <div class="n num">${n ?? ""}</div></div>`;
+}
+document.getElementById("weeks").innerHTML = weeks.map((w, i) => {
+  const first = w.days[0][0], last = w.days[w.days.length - 1][4] || w.days[w.days.length - 1][0];
+  return `<div class="week"><div class="week-h"><b>${i + 1}주</b><span class="num">${md(first)} – ${md(last)}</span></div>${w.days.map(rowHtml).join("")}</div>`;
+}).join("");
+
+document.getElementById("keys").innerHTML = KEYS.map(([iso, name, note, kind]) => {
+  const n = diff(TODAY, iso);
+  const dd = n > 0 ? `D-${n}` : n === 0 ? "오늘!" : "끝";
+  return `<div class="key ${kind === "event" ? "event" : ""}${n < 0 ? " past" : ""}"><b>${esc(name)}</b><span class="d num">${md(iso)} (${wd(iso)})${note ? " · " + esc(note) : ""}</span><span class="dd num">${dd}</span></div>`;
+}).join("");
+
+// now panel
+const classDays = DAYS.filter(d => d[1]);
+const todayRow = DAYS.find(d => d[0] === TODAY || (d[4] && TODAY >= d[0] && TODAY <= d[4]));
+const nextClass = classDays.find(d => d[0] > TODAY);
+const done = classDays.filter(d => d[0] <= TODAY).length;
+const T = id => document.getElementById(id);
+if (TODAY < DAYS[0][0]) {
+  T("todayLabel").textContent = "곧 시작";
+  T("todayTitle").textContent = `첫 수업: ${md(DAYS[0][0])}`;
+  T("todayEn").textContent = "Classes have not started yet";
+} else if (todayRow) {
+  const [tag, title, en] = info(todayRow);
+  T("todayLabel").textContent = `오늘 · ${md(TODAY)} (${wd(TODAY)})${todayRow[1] ? ` · ${todayRow[1]}일째` : ""}`;
+  T("todayTitle").textContent = todayRow[1] && !/복습|시험|퀴즈|인터뷰|현장|졸업/.test(title) ? `${tag} · ${title}` : title;
+  T("todayEn").textContent = en;
+} else if (nextClass) {
+  T("todayLabel").textContent = `오늘 · ${md(TODAY)} (${wd(TODAY)})`;
+  T("todayTitle").textContent = "수업 없는 날";
+  T("todayEn").textContent = "No class today";
+} else {
+  T("todayLabel").textContent = "학기 끝";
+  T("todayTitle").textContent = "6급 끝! 수고했어요";
+  T("todayEn").textContent = "The semester is over";
+}
+if (nextClass) {
+  const [tag, title] = info(nextClass);
+  T("tomorrow").textContent = `다음 수업 ${md(nextClass[0])} (${wd(nextClass[0])}): ${/^(읽기|말하기) \d과$/.test(tag) ? tag + " · " : ""}${title}`;
+}
+const nextExam = KEYS.find(k => k[3] === "exam" && k[0] >= TODAY);
+if (nextExam) {
+  const n = diff(TODAY, nextExam[0]);
+  T("nextD").textContent = n === 0 ? "오늘!" : `D-${n}`;
+  T("nextName").textContent = nextExam[1] + (nextExam[2] ? ` (${nextExam[2]})` : "");
+  T("nextDate").textContent = `${md(nextExam[0])} ${wd(nextExam[0])}요일`;
+} else { T("nextD").textContent = "—"; T("nextName").textContent = "남은 시험 없음"; }
+T("progBar").style.width = (done / 50 * 100) + "%";
+T("progTxt").textContent = `${done}일 지남`;
+
+// scroll today's week into view on load (only when the semester is running)
+const todayEl = document.querySelector(".row.today");
+if (todayEl && done > 3) setTimeout(() => todayEl.scrollIntoView({ block: "center" }), 50);
+
+document.querySelectorAll(".copy").forEach(b => b.onclick = () => {
+  const el = document.getElementById(b.dataset.copy), txt = el.textContent;
+  const ok = () => { b.textContent = "복사됨"; setTimeout(() => b.textContent = "복사", 1500); };
+  const sel = () => { const r = document.createRange(); r.selectNodeContents(el); const s = getSelection(); s.removeAllRanges(); s.addRange(r); };
+  try { navigator.clipboard.writeText(txt).then(ok, sel); } catch (e) { sel(); }
+});
+</script>
+
+</body>
+</html>
