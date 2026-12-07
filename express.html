@@ -43,6 +43,8 @@ body{font:16px/1.4 "Pixelify Sans",system-ui,sans-serif;padding:14px max(3vw,10p
 .stagesel{flex-direction:column;align-items:stretch;max-width:640px;margin-inline:auto}
 .secrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-start;width:100%;max-width:640px;margin:0 auto 6px}
 .secl{width:6.5em;text-align:left;font-size:14px;color:var(--cyan);font-weight:700}
+.secrow.opt .stg{opacity:.55}.secrow.opt .stg.lock{opacity:.25}.secl small{display:block;font:8px/1.8 "Press Start 2P";color:var(--dim)}
+.modesel{margin:10px 0 0}.mdb{font-size:13px}
 .pad{min-height:150px}
 .word.pop b{animation:pop .16s steps(3)}
 @keyframes pop{from{transform:scale(1.25)}}
@@ -144,7 +146,16 @@ const save=()=>store("v2",SAVE);
 let C=CHAPTERS.find(c=>c.n===SAVE.cur)||CHAPTERS[0];
 function S(){ return SAVE.ch[C.n]||(SAVE.ch[C.n]={open:1,seen:{},best:{},stars:{},score:{}}); }
 const STAGES_OF=()=>C.stages;
-function finalOpen(){ return C.stages.every((st,i)=>(S().stars[i]||0)>0); }
+// EXAM FOCUS: sections the teacher said are not on the exam become optional, and the final run leaves them out
+const EXAM_SKIP=new Set(["읽기+"]);
+const skip=st=>!!SAVE.exam&&EXAM_SKIP.has(st.sec);
+const need=i=>!skip(C.stages[i]);
+const hasSkip=c=>c.stages.some(st=>EXAM_SKIP.has(st.sec));
+const sfx=()=>SAVE.exam&&hasSkip(C)?"_x":"";
+function isOpen(i){ for(let j=0;j<i;j++) if(need(j)&&!((S().stars[j]||0)>0)) return false; return true; }
+function finalOpen(){ return C.stages.every((st,i)=>!need(i)||(S().stars[i]||0)>0); }
+function finalWords(){ return C.stages.filter(st=>!skip(st)).flatMap(st=>st.words); }
+function nextStage(s){ for(let i=s+1;i<C.stages.length;i++) if(need(i)) return i; return -1; }
 function wordHtml(w){ const L=w.kr.length, cls=L>18?" xl":L>10?" l":""; return `<b class="kr${cls}">${esc(w.kr)}</b><small>${esc(w.pos)}${esc(posLabel(w.pos))}</small>`; }
 
 // ================= sound: chiptune layers + effects =================
@@ -405,7 +416,7 @@ let G=null;
 const pad=$("pad"), ov=$("ov");
 function hud(){
   if(!G) return;
-  $("hStage").textContent=C.n+"과 · "+(G.boss?(G.route==="heaven"?"FINAL ☁ ":"FINAL 🔥 ")+ZONES[G.route][G.zone].n:"STAGE "+(G.s+1)+"/"+C.stages.length);
+  $("hStage").textContent=C.n+"과 · "+(G.boss?(G.x?"EXAM ":"")+(G.route==="heaven"?"FINAL ☁ ":"FINAL 🔥 ")+ZONES[G.route][G.zone].n:"STAGE "+(G.s+1)+"/"+C.stages.length);
   $("hStop").textContent=(G.boss?"WORD ":"STOP ")+G.idx+"/"+G.words.length;
   const H=G.hearts; $("hLamp").innerHTML="♥".repeat(H-G.miss)+"<i>"+"♥".repeat(G.miss)+"</i>";
   $("hStreak").textContent=G.streak>=2?"STREAK "+G.streak+" ×"+mult():"";
@@ -420,34 +431,37 @@ function hud(){
 function clearFx(){ foes=[]; lasers=[]; rockets=[]; decor=[]; parts=[]; rings=[]; pops=[]; }
 function lobby(){
   seqStop(); G=null; layers=0; vTarget=30; clearFx();
-  const sv=S(), cur=Math.min(sv.open,C.stages.length)-1, fo=finalOpen();
-  const bh=sv.score.heaven||0, bl=sv.score.hell||0;
+  const sv=S(), fo=finalOpen(), fw=finalWords().length, x=sfx();
+  let cur=C.stages.findIndex((st,i)=>need(i)&&!(sv.stars[i]>0)&&isOpen(i)); if(cur<0){ cur=C.stages.length-1; while(cur>0&&!need(cur)) cur--; }
+  const bh=sv.score["heaven"+x]||0, bl=sv.score["hell"+x]||0;
   const chStars=c=>{ const s=SAVE.ch[c.n]; return s?Object.values(s.stars).reduce((a,b)=>a+b,0):0; };
   let grid="", lastSec="";
-  C.stages.forEach((st,i)=>{ if(st.sec!==lastSec){ grid+=(lastSec?"</div>":"")+`<div class="secrow"><span class="secl kr">${esc(st.sec)}</span>`; lastSec=st.sec; }
-    const s=sv.stars[i]||0; grid+=`<button class="stg${i>=sv.open?" lock":""}${i===cur?" cur":""}" data-s="${i}">${i+1}<small>${"★".repeat(s)}${"☆".repeat(3-s)}</small></button>`; });
+  C.stages.forEach((st,i)=>{ if(st.sec!==lastSec){ grid+=(lastSec?"</div>":"")+`<div class="secrow${skip(st)?" opt":""}"><span class="secl kr">${esc(st.sec)}${skip(st)?"<small>optional</small>":""}</span>`; lastSec=st.sec; }
+    const s=sv.stars[i]||0; grid+=`<button class="stg${isOpen(i)?"":" lock"}${i===cur?" cur":""}" data-s="${i}">${i+1}<small>${"★".repeat(s)}${"☆".repeat(3-s)}</small></button>`; });
   ov.hidden=false;
   ov.innerHTML=`<div><div class="title">WORD <span>EXPRESS</span></div>
     <div class="langsel">${LANGS.map(l=>`<button class="lgb${l[0]===LANG?" on":""}" data-l="${l[0]}">${l[1]}</button>`).join("")}</div>
     <div class="chsel">${CHAPTERS.map(c=>`<button class="chb${c===C?" on":""}" data-c="${c.n}"><b class="kr">${c.n}과</b><small>★${chStars(c)}/${c.stages.length*3}</small></button>`).join("")}</div>
-    <p class="kr" style="font-weight:700">${C.n}과 · ${esc(C.theme)} · ${C.words.length} words · ${C.stages.length} stages</p>
+    <div class="langsel modesel"><button class="lgb mdb${SAVE.exam?"":" on"}" data-x="0">ALL WORDS</button><button class="lgb mdb${SAVE.exam?" on":""}" data-x="1">📝 EXAM FOCUS</button></div>
+    <p class="kr" style="font-weight:700">${C.n}과 · ${esc(C.theme)} · ${C.words.length} words · ${C.stages.length} stages${SAVE.exam&&hasSkip(C)?" · exam: "+fw+" words":""}</p>
     <div class="stagesel">${grid}</div><div class="secrow"><span class="secl kr">FINAL</span><button class="stg boss${fo?"":" lock"}" data-s="boss">FINAL<small>RUN</small></button></div></div>
     <button class="btn" id="go">▶ DEPART · STAGE ${cur+1}</button>
-    <p style="font-size:14px">${fo?"FINAL RUN open: all "+C.words.length+" words in one go":"Clear every stage of "+C.n+"과 (1★ each) to open its FINAL RUN"}${bh||bl?` · best ☁ ${bh.toLocaleString("en")} · 🔥 ${bl.toLocaleString("en")}`:""}</p></div>`;
+    <p style="font-size:14px">${fo?(x?"EXAM FINAL RUN open: "+fw+" exam words in one go (읽기+ left out)":"FINAL RUN open: all "+C.words.length+" words in one go"):(x?"Clear every exam stage of "+C.n+"과 (1★ each) to open its EXAM FINAL RUN · 읽기+ optional":"Clear every stage of "+C.n+"과 (1★ each) to open its FINAL RUN")}${bh||bl?` · best ☁ ${bh.toLocaleString("en")} · 🔥 ${bl.toLocaleString("en")}`:""}</p></div>`;
   ov.querySelectorAll(".stg").forEach(b=>b.onclick=()=>b.dataset.s==="boss"?bossIntro():stageIntro(+b.dataset.s));
   ov.querySelectorAll(".lgb").forEach(b=>b.onclick=()=>{ LANG=b.dataset.l; try{localStorage.setItem("k6_lang",LANG);}catch(e){} lobby(); });
+  ov.querySelectorAll(".mdb").forEach(b=>b.onclick=()=>{ SAVE.exam=b.dataset.x==="1"; save(); lobby(); });
   ov.querySelectorAll(".chb").forEach(b=>b.onclick=()=>{ C=CHAPTERS.find(c=>c.n===+b.dataset.c); SAVE.cur=C.n; save(); lobby(); });
   $("go").onclick=()=>stageIntro(cur);
   $("word").innerHTML=""; pad.innerHTML=""; $("prog").innerHTML=""; $("hStage").textContent="WORD EXPRESS"; $("hStop").textContent=""; $("hLamp").textContent=""; $("hStreak").textContent=""; $("hScore").textContent="";
 }
 function bossIntro(){
   ac(); ov.hidden=false;
-  ov.innerHTML=`<div><h2>FINAL RUN · ${C.n}과</h2><p>All ${C.words.length} words of ${C.n}과, same order, no stations. ${bossHearts()} hearts for the whole ride.</p>
+  ov.innerHTML=`<div><h2>${sfx()?"EXAM ":""}FINAL RUN · ${C.n}과</h2><p>${sfx()?"All "+finalWords().length+" exam words of "+C.n+"과 (no 읽기+)":"All "+C.words.length+" words of "+C.n+"과"}, same order, no stations. ${bossHearts()} hearts for the whole ride.</p>
     <p>Lasers come online early and grow stronger as you go. Pick your line:</p>
     <button class="btn route heaven" id="go">☁ HEAVEN LINE</button><button class="btn route hell" id="hl">🔥 HELL LINE</button><br><button class="btn alt" id="lb">MENU</button></div>`;
   $("go").onclick=()=>run("boss","heaven"); $("hl").onclick=()=>run("boss","hell"); $("lb").onclick=lobby;
 }
-function bossHearts(){ return Math.max(5,Math.round(C.words.length/20)); }
+function bossHearts(){ return Math.max(5,Math.round(finalWords().length/20)); }
 function stageName(s){ const st=C.stages[s]; return `<p class="kr" style="font-weight:700;color:var(--cyan)">${C.n}과 · ${esc(st.sec)}${st.of>1?" · "+st.part+"/"+st.of:""}</p>`; }
 function stageIntro(s){
   ac();
@@ -467,8 +481,8 @@ function board(s,first){
 }
 function run(s,route){
   ov.hidden=true; clearFx();
-  const boss=s==="boss", key=boss?"boss_"+route:s, b=S().best[key], words=boss?C.words:C.stages[s].words, n=words.length;
-  G={s,boss,route,key,words,hearts:boss?bossHearts():3,zlen:Math.ceil(n/ZONES_N),
+  const boss=s==="boss", x=boss?sfx():"", key=boss?"boss_"+route+x:s, b=S().best[key], words=boss?finalWords():C.stages[s].words, n=words.length;
+  G={s,boss,route,key,x,words,hearts:boss?bossHearts():3,zlen:Math.ceil(n/ZONES_N),
      laserAt:[[Math.round(n*.13),1,"LASERS ONLINE!"],[Math.round(n*.38),2,"TWIN LASERS!"],[Math.round(n*.64),3,"TRIPLE LASERS!"],[Math.round(n*.83),9,"MEGA BEAM!!"]],idx:0,miss:0,streak:0,maxStreak:0,score:0,zone:0,lasers:0,
      t0:performance.now(),marks:[],ghost:b||null,ghostIdx:0,lock:false,must:-1,over:false};
   v=30; vTarget=34; layers=0; spawnT=1; seqStart(); ask(); hud();
@@ -531,10 +545,10 @@ function arrive(){
   const beat=old?t<old.t:t<G.words.length*2500;
   const got=[true,G.miss===0,beat], stars=got.filter(Boolean).length;
   if(!old||t<old.t) sv.best[G.key]={t,marks:G.marks};
-  if(G.boss){ sv.score[G.route]=Math.max(sv.score[G.route]||0,G.score); }
+  if(G.boss){ const k=G.route+G.x; sv.score[k]=Math.max(sv.score[k]||0,G.score); }
   else { sv.stars[G.s]=Math.max(sv.stars[G.s]||0,stars); sv.open=Math.max(sv.open,Math.min(C.stages.length,G.s+2)); }
   save();
-  const last=!G.boss&&G.s+1>=C.stages.length;
+  const nx=G.boss?-1:nextStage(G.s), last=!G.boss&&nx<0;
   ov.hidden=false;
   const title=G.boss?(G.route==="heaven"?"WELCOME TO HEAVEN":"YOU CONQUERED HELL"):last?C.n+"과 · END OF THE LINE!":"STATION "+(G.s+1)+" · ARRIVED";
   ov.innerHTML=`<div><h2>${title}</h2>
@@ -542,7 +556,7 @@ function arrive(){
     <p>${G.boss?"score "+G.score.toLocaleString("en")+" · ":""}${(t/1000).toFixed(1)}s ${old?(t<old.t?`· NEW RECORD (−${((old.t-t)/1000).toFixed(1)}s)`:`· ghost ${(old.t/1000).toFixed(1)}s`):""} · ${G.miss} slips · best streak ${G.maxStreak}</p>
     <p style="font-size:14px">★ arrive &nbsp; ★ no slips &nbsp; ★ ${old?"beat your ghost":"under "+(G.words.length*2.5)+"s"}</p>
     ${G.boss||last?(last?`<button class="btn" id="go">${finalOpen()?"▶ FINAL RUN":"MENU"}</button>`:""):`<button class="btn" id="go">▶ NEXT STAGE</button>`}<button class="btn alt" id="re">↻ ${G.boss?"RIDE AGAIN":"RETRY"}</button><button class="btn alt" id="lb">MENU</button></div>`;
-  if($("go")) $("go").onclick=()=>last?(finalOpen()?bossIntro():lobby()):stageIntro(G.s+1);
+  if($("go")) $("go").onclick=()=>last?(finalOpen()?bossIntro():lobby()):stageIntro(nx);
   $("re").onclick=()=>G.boss?run("boss",G.route):run(G.s); $("lb").onclick=lobby;
 }
 pad.addEventListener("click",e=>{const b=e.target.closest(".ans"); if(b) answer(+b.dataset.i);});
