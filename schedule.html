@@ -84,6 +84,7 @@
   .row .ttl{font-weight:700}
   .row .en{color:var(--muted);font-size:13px;line-height:1.4}
   .row .vid{margin-top:3px;font-size:13px;line-height:1.4;color:var(--ink)}
+  .row .vid a, #todayVid a{color:var(--accent);font-weight:700;margin-left:8px;white-space:nowrap}
   .row .vid b{display:inline-block;font-size:11px;font-weight:700;color:var(--accent);background:var(--accent-soft);border-radius:4px;padding:0 5px;margin-right:6px}
   .row .n{text-align:right;color:var(--muted);font-size:12px;padding-top:2px}
   .row.exam{background:var(--exam-soft)} .row.hol{background:var(--hol-soft)} .row.event{background:var(--event-soft)}
@@ -351,6 +352,10 @@ const VID = (() => {
   put(["02-17"], "기말 복습");
   return v;
 })();
+// private listening page (mp3 + transcript); build_schedule.js blanks this for the public site
+const LISTEN = "";
+const vidId = t => { const m = /^6([AB]) ([0-9])/.exec(t || ""); return m ? m[1] + m[2] : ""; };
+const listenA = t => LISTEN && vidId(t) ? `<a href="${LISTEN}#${vidId(t)}" target="_blank" rel="noopener">🎧 듣기</a>` : "";
 const KEYS = [
   ["2026-12-18","퀴즈 1","1–2과 · 비디오 6A 1–4과","exam"],["2027-01-13","중간 필기시험","읽기·말하기·비디오","exam"],
   ["2027-01-20","중간 인터뷰","","exam"],["2027-01-22","현장학습","","event"],
@@ -384,7 +389,7 @@ function rowHtml(d) {
   return `<div class="row ${rcls}${past ? " past" : ""}${isToday ? " today" : ""}">
     <div class="date num">${dateTxt}</div>
     <div class="tagcell"><span class="tag ${tcls}">${esc(tag)}</span></div>
-    <div class="body"><div class="ttl">${esc(title)}${isToday ? '<span class="pill">오늘</span>' : ""}</div><div class="en">${esc(en)}</div>${VID[iso] ? `<div class="vid"><b>🎬 비디오</b>${esc(VID[iso])}</div>` : ""}</div>
+    <div class="body"><div class="ttl">${esc(title)}${isToday ? '<span class="pill">오늘</span>' : ""}</div><div class="en">${esc(en)}</div>${VID[iso] ? `<div class="vid"><b>🎬 비디오</b>${esc(VID[iso])}${listenA(VID[iso])}</div>` : ""}</div>
     <div class="n num">${n ?? ""}</div></div>`;
 }
 document.getElementById("weeks").innerHTML = weeks.map((w, i) => {
@@ -413,7 +418,7 @@ if (TODAY < DAYS[0][0]) {
   T("todayLabel").textContent = `오늘 · ${md(TODAY)} (${wd(TODAY)})${todayRow[1] ? ` · ${todayRow[1]}일째` : ""}`;
   T("todayTitle").textContent = todayRow[1] && !/복습|시험|퀴즈|인터뷰|현장|졸업/.test(title) ? `${tag} · ${title}` : title;
   T("todayEn").textContent = en;
-  if (VID[TODAY]) T("todayVid").textContent = "🎬 비디오: " + VID[TODAY];
+  if (VID[TODAY]) T("todayVid").innerHTML = "🎬 비디오: " + esc(VID[TODAY]) + listenA(VID[TODAY]);
 } else if (nextClass) {
   T("todayLabel").textContent = `오늘 · ${md(TODAY)} (${wd(TODAY)})`;
   T("todayTitle").textContent = "수업 없는 날";
