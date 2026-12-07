@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Word Express</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@500;700&family=Noto+Sans+KR:wght@700;900&display=swap">
+<style>
+/* VOICE: 16-bit arcade cabinet, synthwave sunset — loud, fast, rewarding.
+   IDEA: a night-express arcade machine; the word course is the railway line, stages are stations.
+   PICTURE: a 320×180 pixel canvas scaled up crisp: parallax sunset, train, ghost train, smoke and speed lines.
+   COLOUR and TYPE: deep night #0d0221, magenta #ff2a6d, cyan #05d9e8, sun gold #ffd319; Press Start 2P for labels, Pixelify Sans for answers, Noto Sans KR 900 for Korean.
+   LAYOUT: HUD strip, CRT screen with the word over it, four fixed answer slots. Single dark theme on purpose. */
+:root{color-scheme:dark;--bg:#0d0221;--bez:#1a0b38;--ink:#f6ecff;--dim:#a98fd8;--mag:#ff2a6d;--cyan:#05d9e8;--gold:#ffd319;--org:#ff9e1f;--ok:#2bd97c;--line:#3d1f73}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.4 "Pixelify Sans",system-ui,sans-serif;padding:14px max(3vw,10px) 24px;overflow-x:clip;
+  background:radial-gradient(ellipse at 50% -20%,#3a0f5e 0%,#0d0221 60%)}
+.px{font-family:"Press Start 2P",monospace}
+.kr{font-family:"Noto Sans KR",sans-serif;font-weight:900}
+.cab{position:relative;max-width:900px;margin:0 auto;background:var(--bez);border:4px solid #000;box-shadow:0 0 0 4px var(--line),0 24px 60px #000c;border-radius:6px;overflow:hidden}
+.hud{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:10px 12px;font:10px/1.6 "Press Start 2P",monospace;background:#000;border-bottom:4px solid var(--line);font-variant-numeric:tabular-nums}
+.hud .sp{flex:1}.hud .st{color:var(--cyan)}.hud .lamp{color:var(--gold);letter-spacing:3px}.hud .lamp i{color:#4a3a6a;font-style:normal}.hud .spd{color:var(--mag)}
+.prog{position:relative;height:30px;background:#07011a;border-bottom:4px solid var(--line)}
+.prog .rail{position:absolute;left:24px;right:24px;top:15px;height:2px;background:repeating-linear-gradient(90deg,#6b4aa8 0 6px,transparent 6px 10px)}
+.prog .stop{position:absolute;top:11px;width:10px;height:10px;margin-left:-5px;background:#2a1650;border:2px solid #6b4aa8}
+.prog .stop.done{background:var(--cyan);border-color:var(--cyan)}.prog .stop.end{width:14px;height:14px;top:9px;margin-left:-7px;border-color:var(--gold)}
+.prog .me,.prog .gh{position:absolute;top:4px;margin-left:-10px;font:12px "Press Start 2P";transition:left .18s steps(4)}
+.prog .gh{opacity:.55;filter:hue-rotate(160deg)}
+.screen{position:relative;aspect-ratio:16/9;max-height:52vh;width:100%;background:#000;overflow:hidden}
+.screen canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges}
+.screen::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,#0000 0 2px,#0004 2px 3px),radial-gradient(ellipse at 50% 50%,#0000 60%,#0009 100%);z-index:5}
+.word{position:absolute;left:0;right:0;top:7%;text-align:center;z-index:4;pointer-events:none;padding:0 10px}
+.word b{display:inline-block;font:900 clamp(30px,6.5vw,58px)/1.1 "Noto Sans KR",sans-serif;color:#fff;text-shadow:3px 3px 0 var(--mag),6px 6px 0 #0008;letter-spacing:.02em}
+.word small{display:table;margin-inline:auto;font:700 clamp(14px,2.2vw,19px)/1.3 "Noto Sans KR",sans-serif;color:var(--cyan);background:#0d0221b0;padding:2px 10px;border-radius:2px;text-shadow:2px 2px 0 #000;margin-top:8px;letter-spacing:.03em}
+.word b.l{font-size:clamp(22px,4.6vw,42px)}.word b.xl{font-size:clamp(17px,3.3vw,30px);line-height:1.25}
+.chsel{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:12px 0 4px}
+.chb{background:#22104a;color:var(--ink);border:0;box-shadow:inset 0 0 0 3px #5b3a9e;padding:8px 10px;min-width:58px;cursor:pointer}
+.chb b{display:block;font-size:16px}.chb small{display:block;font:8px/1.8 "Press Start 2P";color:var(--gold)}
+.chb.on{box-shadow:inset 0 0 0 3px var(--gold);background:#3a1a6a}
+.stagesel{flex-direction:column;align-items:stretch;max-width:640px;margin-inline:auto}
+.secrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-start;width:100%;max-width:640px;margin:0 auto 6px}
+.secl{width:6.5em;text-align:left;font-size:14px;color:var(--cyan);font-weight:700}
+.pad{min-height:150px}
+.word.pop b{animation:pop .16s steps(3)}
+@keyframes pop{from{transform:scale(1.25)}}
+.banner{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);z-index:6;font:clamp(14px,3vw,26px) "Press Start 2P";color:var(--gold);text-shadow:3px 3px 0 var(--mag),-2px -2px 0 #000;white-space:nowrap;pointer-events:none;animation:ban 1s steps(8) forwards}
+@keyframes ban{0%{opacity:0;transform:translate(-50%,-50%) scale(2.2)}20%{opacity:1;transform:translate(-50%,-50%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-80%)}}
+.pad{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px;background:#07011a}
+.ans{position:relative;font:700 clamp(16px,2.3vw,20px)/1.2 "Pixelify Sans",sans-serif;color:var(--ink);background:#22104a;border:0;box-shadow:inset 0 0 0 3px #5b3a9e,0 5px 0 #000;padding:14px 12px 14px 46px;text-align:left;cursor:pointer;min-height:60px;border-radius:2px}
+.ans::before{content:attr(data-k);position:absolute;left:10px;top:50%;transform:translateY(-50%);width:24px;height:24px;background:#000;color:var(--gold);font:10px/24px "Press Start 2P";text-align:center}
+.ans:active{transform:translateY(3px);box-shadow:inset 0 0 0 3px #5b3a9e,0 2px 0 #000}
+.ans.good{background:#0f5a3a;box-shadow:inset 0 0 0 3px var(--ok),0 5px 0 #000}
+.ans.bad{background:#5a0f2a;box-shadow:inset 0 0 0 3px var(--mag),0 5px 0 #000;opacity:.7}
+.ans.must{animation:blink .5s steps(2) infinite}
+@keyframes blink{50%{box-shadow:inset 0 0 0 3px #fff,0 5px 0 #000}}
+.ans.dead{opacity:.3;pointer-events:none}
+.ov{position:absolute;inset:0;z-index:8;background:#0d0221ee;display:flex;text-align:center;padding:14px;overflow:auto}
+.ov>div{margin:auto}
+.ov[hidden]{display:none}
+.ov h2{font:clamp(16px,3.4vw,28px)/1.4 "Press Start 2P";color:var(--gold);text-shadow:3px 3px 0 var(--mag);margin:0 0 10px}
+.ov p{margin:6px 0;color:var(--dim)}
+.btn{font:12px "Press Start 2P";color:#000;background:var(--gold);border:0;box-shadow:0 5px 0 #8a6a00;padding:14px 18px;margin:8px 6px;cursor:pointer;border-radius:2px;min-height:44px}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #8a6a00}
+.btn.alt{background:#2a1650;color:var(--ink);box-shadow:0 5px 0 #000,inset 0 0 0 3px #5b3a9e}
+.stars{font:clamp(22px,4vw,34px) "Press Start 2P";letter-spacing:8px;margin:6px 0}
+.stars .on{color:var(--gold);text-shadow:3px 3px 0 var(--mag)}.stars .off{color:#3a2a5a}
+.stagesel{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:10px 0}
+.stg{font:10px "Press Start 2P";background:#22104a;color:var(--ink);border:0;box-shadow:inset 0 0 0 3px #5b3a9e;padding:10px 8px;min-width:64px;cursor:pointer;line-height:1.7}
+.stg small{display:block;color:var(--gold);font-size:9px}
+.stg.lock{opacity:.35;pointer-events:none}.stg.cur{box-shadow:inset 0 0 0 3px var(--cyan)}
+.board{background:#000;border:4px solid #3a2a12;box-shadow:inset 0 0 0 2px #6b4a1a;padding:8px 10px;text-align:left;width:min(620px,100%);margin:6px auto}
+.board .row{display:grid;grid-template-columns:2.4em minmax(0,1fr) minmax(0,1.2fr);gap:10px;padding:3px 2px;border-bottom:1px dashed #3a2a12;align-items:baseline;animation:flip .35s steps(4)}
+.board .n{font:10px "Press Start 2P";color:#a87a2a}.board .k{font:900 18px "Noto Sans KR";color:var(--org)}.board .e{color:#ffd9a0;font-size:16px}
+@keyframes flip{from{transform:scaleY(.1)}}
+.title{font:clamp(22px,5vw,44px)/1.2 "Press Start 2P";color:#fff;text-shadow:4px 4px 0 var(--mag),8px 8px 0 #0008;margin:0 0 4px}
+.title span{color:var(--cyan)}
+.mute{position:absolute;right:8px;bottom:8px;z-index:7;font:10px "Press Start 2P";background:#000a;color:var(--ink);border:2px solid var(--line);padding:6px 8px;cursor:pointer}
+.hud .sc{color:var(--gold)}
+.stg.boss{background:linear-gradient(180deg,#5a0a2a,#2a0a40);box-shadow:inset 0 0 0 3px var(--gold);color:var(--gold)}
+.btn.route.heaven{background:#fff4c0;color:#3a2a6a;box-shadow:0 5px 0 #b8a060}
+.btn.route.hell{background:#d8281e;color:#fff;box-shadow:0 5px 0 #5a0a0a}
+.banner.zone{color:#fff;font-size:clamp(12px,2.6vw,22px);text-shadow:3px 3px 0 #000,0 0 12px var(--gold)}
+.ans:lang(ja),.board .e:lang(ja){font-family:"Pixelify Sans","Yu Gothic UI","Yu Gothic","Meiryo","Hiragino Sans","Noto Sans JP",sans-serif}
+.ans:lang(zh-Hant),.board .e:lang(zh-Hant){font-family:"Pixelify Sans","Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif}
+.ans:lang(zh-Hans),.board .e:lang(zh-Hans){font-family:"Pixelify Sans","Microsoft YaHei","PingFang SC","Noto Sans SC",sans-serif}
+.langsel{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0 0}
+.lgb{font:700 15px "Pixelify Sans","Microsoft JhengHei","Yu Gothic UI",sans-serif;background:#120630;color:var(--dim);border:0;box-shadow:inset 0 0 0 2px #3d1f73;padding:6px 12px;cursor:pointer;min-height:36px}
+.lgb.on{color:var(--ink);box-shadow:inset 0 0 0 2px var(--cyan)}
+.foot a{color:var(--cyan)}
+.foot{max-width:900px;margin:10px auto 0;font:9px/2 "Press Start 2P";color:var(--dim);text-align:center}
+@media(max-width:600px){.pad{grid-template-columns:1fr;gap:8px}.ans{min-height:50px;padding-block:10px}.hud{font-size:8px}.screen{max-height:40vh}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="cab">
+  <div class="hud"><span class="st" id="hStage">STAGE 1</span><span id="hStop">STOP 0/10</span><span class="lamp" id="hLamp"></span><span class="sp"></span><span class="sc" id="hScore"></span><span id="hStreak"></span><span class="spd" id="hSpd">0 KM/H</span><span id="hTime">0.0s</span></div>
+  <div class="prog" id="prog"></div>
+  <div class="screen" id="screen">
+    <canvas id="cv" width="320" height="180"></canvas>
+    <div class="word" id="word"></div>
+    <button class="mute" id="mute">♪ ON</button>
+  </div>
+  <div class="pad" id="pad"></div>
+  <div class="ov" id="ov"></div>
+</div>
+<p class="foot">KEYS 1-4 ANSWER · ENTER CONTINUE · NO TIMER<br><a href="./">‹ 6급 단어장 · WORD LIST</a> · <a href="blaster.html">WORD BLASTER</a> · <a href="grammar.html">GRAMMAR</a></p>
+
+<script>
+{
+// ===== Word Express — game script (spliced into express_src.html by build.js) =====
+const CHS=[{"n":1,"theme":"인물 · 소개","sections":[{"t":"읽기 I · II","w":[["선비","classical scholar","명사","儒士；传统学者","儒士；傳統學者","ソンビ"],["사학자","historian","명사","历史学家","歷史學家","歴史学者"],["백혈병","leukemia","명사","白血病","白血病","白血病"],["세상을 떠나다","to pass away","관용구","去世","去世","亡くなる"],["조상","ancestor","명사","祖先","祖先","先祖"],["반듯하다","upright, neat and proper","형용사","端正；正派","端正；正派","きちんとしている； 品行方正だ"],["언행","words and actions, conduct","명사","言行","言行","言動"],["회고","recollection, looking back","명사","回顾；回忆","回顧；回憶","回顧； 振り返ること"],["이따금씩","from time to time","부사","偶尔；时不时","偶爾；時不時","時々； たまに"],["엉뚱하다","absurd, out of the blue","형용사","离奇；出人意料","離奇；出人意料","突拍子もない； とんでもない"],["논리를 전개하다","to develop an argument","표현","展开论述","展開論述","論理を展開する"],["심심풀이","pastime, something to kill time","명사","消遣","消遣","暇つぶし"],["논쟁","debate, dispute","명사","争论","爭論","論争"],["간주하다","to regard, to consider","동사","视为；认为","視為；認為","見なす； 〜と考える"],["웃음으로 넘기다","to laugh it off","표현","一笑置之","一笑置之","笑ってごまかす； 笑って済ませる"],["-기 일쑤다","to be apt to, to do... all the time","문형","动不动就…；往往…","動不動就…；往往…","〜しがちだ； よく〜する"],["진지하다","serious, earnest","형용사","认真；严肃","認真；嚴肅","真剣だ； まじめだ"],["수재","gifted student, prodigy","명사","才子；高才生","才子；高才生","秀才"],["우수하다","excellent, outstanding","형용사","优秀","優秀","優秀だ"],["상위권","top ranks, upper tier","명사","上游；前列","上游；前列","上位； 成績上位グループ"],["사회 계열","social sciences track","명사","社会科学类","社會科學類","社会系"],["진학하다","to go on to a higher school","동사","升学","升學","進学する"],["권유하다","to recommend, to urge","동사","劝说；推荐","勸說；推薦","勧める； 勧誘する"],["출세","worldly success, getting ahead","명사","出人头地；发迹","出人頭地；發跡","出世"],["부귀","wealth and honor","명사","富贵","富貴","富貴； 富と名誉"],["설혹","even if, even supposing","부사","即使；纵然","即使；縱然","たとえ〜でも； 仮に"],["끝내","in the end, to the last","부사","终究；到底","終究；到底","最後まで； ついに"],["인문학","the humanities","명사","人文学","人文學","人文学"],["동양사","East Asian history","명사","东洋史；东方史","東洋史；東方史","東洋史"],["고고 미술사","archaeology and art history","명사","考古美术史","考古美術史","考古美術史"],["-에 열중하다","to be absorbed in, to devote oneself to","문형","专心于；热衷于","專心於；熱衷於","〜に熱中する； 〜に打ち込む"],["-에 심취하다","to be captivated by, to be deeply into","문형","迷恋；醉心于","迷戀；醉心於","〜に心酔する； 〜に深くはまる"],["명인","master","명사","名人；大师","名人；大師","名人"],["거문고","geomungo","명사","玄鹤琴","玄鶴琴","コムンゴ"],["다루다","to handle, to play","동사","操作；演奏；处理","操作；演奏；處理","扱う； 演奏する"],["홀연","suddenly, all of a sudden","부사","忽然；倏然","忽然；倏然","忽然と； 突然"],["평소","usual times, ordinarily","명사","平时；平常","平時；平常","普段； ふだん"],["선호하다","to prefer","동사","偏爱；喜欢","偏愛；喜歡","好む； 選り好みする"],["학예사","museum curator","명사","馆员；策展人","館員；策展人","学芸員"],["보수","pay, salary","명사","报酬；薪水","報酬；薪水","報酬； 給料"],["회화","painting","명사","绘画","繪畫","絵画"],["걸작","masterpiece","명사","杰作","傑作","傑作"],["유혹을 뿌리치다","to resist temptation","표현","抵挡诱惑","抵擋誘惑","誘惑を振り切る"],["평하다","to comment on, to critique","동사","评论；点评","評論；點評","評する； 批評する"],["전적으로","entirely, wholly","부사","完全；全然","完全；全然","全面的に； ひとえに"],["공감하다","to sympathize, to agree with","동사","共鸣；认同","共鳴；認同","共感する； 同感する"],["독자적으로","independently, on one's own","부사","独自地；独立地","獨自地；獨立地","独自に； 独力で"],["부여하다","to grant, to give","동사","赋予","賦予","与える； 付与する"],["교감하다","to connect with, to communicate emotionally","동사","交流；心灵相通","交流；心靈相通","心を通わせる； 感応し合う"],["꼴찌","last place, the bottom","명사","倒数第一","倒數第一","最下位； びり"],["벗","friend, companion","명사","朋友；伴侣","朋友；伴侶","友； 仲間"],["허겁지겁","in a hurry, hastily","부사","慌慌张张地；狼吞虎咽地","慌慌張張地；狼吞虎嚥地","あたふた； 慌てて"],["산행","mountain hike, hiking","명사","登山","登山","山歩き； 登山"],["병마와 싸우다","to battle illness","표현","与病魔作斗争","與病魔作鬥爭","病魔と闘う"],["혈소판","platelet","명사","血小板","血小板","血小板"],["기증","donation","명사","捐赠；捐献","捐贈；捐獻","提供； 寄贈"],["큐레이터","curator","명사","策展人","策展人","キュレーター"],["골수","bone marrow","명사","骨髓","骨髓","骨髄"],["계곡","valley, mountain stream","명사","溪谷；山涧","溪谷；山澗","渓谷； 谷川"],["눈이 아리다","eyes sting","표현","眼睛发酸；眼睛刺痛","眼睛發酸；眼睛刺痛","目がしみる"],["명복을 빌다","to pray for the repose of the dead","표현","祈祷冥福","祈禱冥福","冥福を祈る"],["명복을 빕니다.","May he/she rest in peace.","표현","愿逝者安息。","願逝者安息。","ご冥福をお祈りします。"]]},{"t":"읽기+","w":[["(입장을) 헤아리다","to understand position","표현","体谅处境","體諒處境","立場を推し量る"],["공감하다","to empathize","동사","共情；共鸣","共情；共鳴","共感する； 感情移入する"],["맞장구를 치다","to chime in, to nod along","관용구","随声附和；点头称是","隨聲附和；點頭稱是","相づちを打つ"],["귀를 기울이다","to listen attentively","관용구","倾听；留心听","傾聽；留心聽","耳を傾ける"],["한마디로","in a word, in short","표현","一句话；总之","一句話；總之","一言で言えば； 要するに"],["-다고 덧붙이다","to add that...","문형","补充说…","補充說…","〜と付け加える"],["농약","agricultural chemical, pesticide","명사","农药","農藥","農薬"],["유해 물질","harmful substance","명사","有害物质","有害物質","有害物質"],["분해되다","to break down, to decompose","동사","被分解","被分解","分解される"],["규제","regulation, restriction","명사","管制；限制","管制；限制","規制"],["그런데도","even so, and yet","부사","尽管如此","儘管如此","それでも； にもかかわらず"],["어쩔 수 없는 선택이다","it's an unavoidable choice","표현","这是不得已的选择","這是不得已的選擇","やむを得ない選択だ"],["(기준/규제)를 따르다","to follow","표현","遵守","遵守","に従う"],["복귀하다","to return","동사","复职；回归","復職；迴歸","復帰する"],["차별하다","to discriminate against","동사","歧视","歧視","差別する"],["불이익","disadvantage, unfair treatment","명사","不利；吃亏","不利；吃虧","不利益"],["개선되다","to be improved","동사","得到改善","得到改善","改善される"],["-을/를 -(으)로 여기다","to regard A as B","문형","把A当作B","把A當作B","AをBと見なす； AをBと思う"],["그럼에도 불구하고","nevertheless, despite that","표현","尽管如此","儘管如此","それにもかかわらず； それでも"],["-을/를 비롯한","including, starting with","문형","包括…在内的；以…为首的","包括…在內的；以…為首的","〜をはじめとする"],["후천적","acquired","명사","后天的","後天的","後天的"],["선천적","innate, congenital","명사","先天的","先天的","先天的"],["잣대/기준","yardstick, standard","명사","标准；尺度","標準；尺度","物差し； 基準"],["진화론","theory of evolution","명사","进化论","進化論","進化論"],["본능","instinct","명사","本能","本能","本能"],["사실을 밝혀내다","to uncover the facts","표현","查明真相","查明真相","事実を突き止める"],["(-는 증거가) 주장을 뒷받침하다","supports a claim","표현","支持主张","支援主張","主張を裏付ける"],["결정적인 단서","a decisive clue","표현","决定性的线索","決定性的線索","決定的な手がかり"],["각성 효과","alertness effect","명사","提神效果","提神效果","覚醒効果"],["수요","demand","명사","需求","需求","需要"],["채취하다","to harvest, to gather","동사","采摘；采集","採摘；採集","採取する； 摘み取る"],["재배하다","to grow, to cultivate","동사","种植；栽培","種植；栽培","栽培する"],["보다 → (부사)","more","부사","更；更加","更；更加","より； もっと"],["오늘날과는 달리","unlike today","표현","与如今不同","與如今不同","今日と違って； 今とは異なり"],["-에서 벗어나다","to escape from, to break free of","문형","摆脱…","擺脫…","〜から抜け出す； 〜から脱する"],["-에 이르다","to reach, to come to","문형","达到…；到达…","達到…；到達…","〜に至る； 〜に達する"]]},{"t":"말하기","w":[["활약하다","to be active, to perform prominently","동사","活跃；大显身手","活躍；大顯身手","活躍する"],["왕성하다","vigorous, prolific","형용사","旺盛；充沛","旺盛；充沛","旺盛だ； 精力的だ"],["대중적이다","popular, mass-appeal","형용사","大众化的；受大众欢迎的","大眾化的；受大眾歡迎的","大衆的だ； 一般受けする"],["명성을 얻다","to gain fame","표현","赢得声誉；成名","贏得聲譽；成名","名声を得る"],["저서","written works, publications","명사","著作","著作","著書"],["-에/(으)로 임명되다","to be appointed as/to","문형","被任命为……","被任命為……","〜に任命される"],["-에 재직하다","to be employed at, to hold a post at","문형","在……任职","在……任職","〜に在職する； 〜に勤務する"],["군 복무를 마치다","to finish military service","표현","服完兵役","服完兵役","兵役を終える"],["-의 길을 걷다","to walk the path of","표현","走上……的道路","走上……的道路","〜の道を歩む"],["생을 마치다","to end one's life, to pass away","표현","结束生命；去世","結束生命；去世","生涯を終える； 亡くなる"],["-에게 -(으)로 불리다","to be called by","문형","被……称为……","被……稱為……","〜にと呼ばれる"],["실험적이다","experimental","형용사","实验性的","實驗性的","実験的だ"],["선구적이다","pioneering","형용사","先驱性的","先驅性的","先駆的だ"],["주요 작품","major works","명사","主要作品","主要作品","主要作品； 代表作"],["(이름-직위)이십니다 / (직위-이름) 씨입니다","This is / This is Mr./Ms. with","표현","这位是","這位是","でいらっしゃいます / のさんです"],["(학교)에 재학 중이십니다","is currently enrolled at","표현","目前就读于","目前就讀於","に在学中でいらっしゃいます"],["(학교)에서 석사/박사 학위 과정을 밟고 계십니다","is pursuing a master's/doctoral degree at","표현","正在攻读硕士/博士学位","正在攻讀碩士/博士學位","で修士・博士課程に在籍していらっしゃいます"],["(학교)에서 학위를 취득하셨습니다","earned a degree from","표현","在获得学位","在獲得學位","で学位を取得されました"],["(학교)에서 수학하셨습니다","studied at","표현","曾在求学","曾在求學","で学ばれました"],["(학교)를 졸업하셨습니다","graduated from","표현","毕业于","畢業於","を卒業されました"],["(직위) 등을 역임하셨습니다","served as, among others","표현","曾历任等","曾歷任等","などを歴任されました"],["(장소)에서 (직업)으로 활동하셨습니다","worked as at","표현","曾在担任","曾在擔任","でとして活動されました"],["대표작으로는/주요 저서로는 -이 있습니다","representative works/major publications include …","표현","代表作/主要著作有……","代表作/主要著作有……","代表作・主な著書には〜があります"],["(장소)에서 (직업/직위)으로 근무하고 계십니다 / 근무 중이십니다","currently works as at","표현","目前在担任","目前在擔任","でとして勤務していらっしゃいます"],["(장소)에서 (직업/직위)으로 활약하고 계십니다 / 활약 중이십니다","is currently active as at","표현","目前在以身份活跃","目前在以身份活躍","でとして活躍していらっしゃいます"],["(애칭/별명)이라고 불리십니다","is known by the nickname","표현","被称为","被稱為","と呼ばれていらっしゃいます"],["-다고들 합니다","they say that …, people say …","문형","据说……；人们都说……","據說……；人們都說……","〜と言われています； 〜だそうです"]]},{"t":"비디오","w":[["이 죽일 놈의 (명사)","this damn","표현","这该死的","這該死的","このいまいましい"],["주구장창","all the time, non-stop","부사","一个劲儿地；一直","一個勁兒地；一直","ずっと； 年がら年中"],["오답","wrong answer","명사","错误答案","錯誤答案","誤答； 間違った答え"],["수포자","math quitter","명사","放弃数学的人","放棄數學的人","数学を諦めた人"],["분석하다","to analyze","동사","分析","分析","分析する"],["마무리하다","to finish up, to wrap up","동사","收尾；结束","收尾；結束","仕上げる； 締めくくる"],["제출하다","to submit","동사","提交","提交","提出する"],["수능","CSAT","명사","高考","高考","大学修学能力試験"],["출제하다","to set exam questions","동사","出题","出題","試験問題を作成する"],["위원","committee member","명사","委员","委員","委員"],["수능 출제 위원","CSAT question-setting committee member","명사","高考出题委员","高考出題委員","大学入試の出題委員"],["통보하다","to notify, to inform officially","동사","通知","通知","通知する； 通達する"],["멀쩡하다","perfectly fine, sound","형용사","完好；好端端","完好；好端端","ぴんぴんしている； 何ともない"],["적임자","the right person for the job","명사","合适的人选","合適的人選","適任者"],["수당","allowance, extra pay","명사","补贴；津贴","補貼；津貼","手当"],["어림없다","out of the question, no way","형용사","休想；不可能","休想；不可能","とんでもない； あり得ない"],["움찔하다","to flinch","동사","退缩；吓得一缩","退縮；嚇得一縮","びくっとする； たじろぐ"],["합숙하다","to stay together in a lodging","동사","集体住宿","集體住宿","泊まり込む； 合宿する"],["한동안","for a while","부사","一段时间","一段時間","しばらくの間"],["음주 측정","breathalyzer test","명사","酒精测试","酒精測試","飲酒検査； アルコール検知"],["회수하다","to collect back, to retrieve","동사","收回","收回","回収する"],["유출하다","to leak","동사","泄露","洩露","漏らす； 流出させる"],["서약서","written pledge","명사","誓约书","誓約書","誓約書"],["요주의 인물","person to watch","명사","需要留意的人物","需要留意的人物","要注意人物"],["통성명하다","to exchange names, to introduce oneself","동사","互通姓名","互通姓名","名乗り合う； 自己紹介する"],["훈훈하다","heartwarming","형용사","温馨的；令人欣慰的","溫馨的；令人欣慰的","ほのぼのしている； 心温まる"],["들이대다","to push oneself forward, to make advances","동사","凑上前；死缠烂打","湊上前；死纏爛打","迫る； 言い寄る； しゃしゃり出る"],["(숫자) 꼴이다","works out to, amounts to","문형","相当于；约合","相當於；約合","になる； に相当する"],["언제 -아/어 보겠어요?","When would I ever get to try …?","표현","什么时候才能……试试呢？","什麼時候才能……試試呢？","いつ〜してみられるというの?"],["-면 몰라도","if it were …, fine, but","문형","如果是……倒也罢了","如果是……倒也罷了","〜ならともかく"],["-은지 며칠이나(얼마나) 됐다고","it's only been a few days since …","문형","才……没几天","才……沒幾天","〜してまだ数日しか経っていないのに"]]}]},{"n":2,"theme":"음식 · 언어","sections":[{"t":"읽기 I · II","w":[["한정식","full-course Korean meal","명사","韩定食","韓定食","韓定食"],["전통 식단","traditional menu","명사","传统菜单","傳統選單","伝統的な献立"],["궁중 음식","royal court cuisine","명사","宫廷料理","宮廷料理","宮廷料理"],["서민 음식","common people's food","명사","平民饮食","平民飲食","庶民の食べ物"],["(상이) 떡 벌어지다","is spread out lavishly","표현","摆得满满当当","擺得滿滿當當","豪華に並べられる"],["필자","the writer","명사","笔者；作者","筆者；作者","筆者"],["쉽사리","easily","부사","轻易地","輕易地","たやすく； 簡単に"],["귀하다","precious, rare","형용사","珍贵；难得","珍貴；難得","貴重だ； めずらしい"],["어쩌다(가)","by chance, once in a while","부사","偶然；偶尔","偶然；偶爾","たまたま； たまに"],["대식가","big eater","명사","饭量大的人","飯量大的人","大食漢； 大食い"],["연발하다","to let out one after another","동사","接连发出","接連發出","次々に発する； 連発する"],["걸쭉하다","thick","형용사","浓稠","濃稠","どろっとしている； とろみがある"],["포장마차","street food tent stall","명사","路边小吃摊","路邊小吃攤","ポジャンマチャ"],["얼큰하다","spicy and hot","형용사","辣得过瘾","辣得過癮","ピリ辛でさっぱり熱い"],["감탄하다","to be amazed, to marvel","동사","感叹；惊叹","感嘆；驚歎","感嘆する； 感心する"],["극찬하다","to praise highly","동사","极力称赞","極力稱讚","絶賛する"],["색다르다","unusual, different","형용사","别致；与众不同","別緻；與眾不同","一風変わっている； 目新しい"],["사로잡다 / 입맛을 사로잡다","to captivate, to win over","표현","抓住；俘获","抓住；俘獲","とりこにする； 魅了する"],["허름하다","shabby, run-down","형용사","破旧；简陋","破舊；簡陋","みすぼらしい； 古びている"],["담백하다","mild and clean-tasting","형용사","清淡","清淡","あっさりしている"],["외지다","secluded, remote","형용사","偏僻","偏僻","人里離れている； 辺鄙だ"],["칼칼하다","sharp and spicy","형용사","辛辣爽口","辛辣爽口","ぴりっと辛い"],["구수하다","nutty and savory","형용사","香喷喷；醇香","香噴噴；醇香","香ばしくて味わい深い"],["차별화되다","to be differentiated","동사","被区别开；有特色","被區別開；有特色","差別化される"],["조화를 이루다","to be in harmony","표현","达到和谐；相得益彰","達到和諧；相得益彰","調和する； 調和を成す"],["특유","peculiar to, characteristic","명사","特有","特有","特有"],["계량컵","measuring cup","명사","量杯","量杯","計量カップ"],["따라잡다","to catch up with","동사","赶上；追上","趕上；追上","追いつく"],["비법","secret recipe, trick","명사","秘诀","秘訣","秘訣； 秘伝のレシピ"],["멸치","anchovy","명사","鳀鱼；小银鱼","鯷魚；小銀魚","カタクチイワシ； 煮干し"],["가미하다","to add","동사","加入；添加","加入；新增","加味する； 加える"],["고유(의)","own, unique to","명사","固有；特有","固有；特有","固有"],["무궁무진하다","endless, inexhaustible","형용사","无穷无尽","無窮無盡","無尽蔵だ； 尽きることがない"],["흔히","commonly, often","부사","常常；通常","常常；通常","よく； ありふれて"],["국물도 없다","you get nothing at all","관용구","什么也捞不着","什麼也撈不著","何も得られない； 取り分なし"],["곧잘","quite often, quite well","부사","很会；时常","很會；時常","しょっちゅう； けっこううまく"],["하찮다","trivial, worthless","형용사","微不足道","微不足道","取るに足りない； つまらない"],["끝내주다","to be awesome, to be the best","동사","棒极了；顶呱呱","棒極了；頂呱呱","最高だ； すごい"],["아무래도","probably, after all","부사","无论如何；大概","無論如何；大概","どうも； やはり"],["도저히","at all, by no means","부사","论如何也；根本","論如何也；根本","到底"],["무척 / 무척이나","very, extremely","부사","非常；十分","非常；十分","非常に； とても"],["들이켜다","to gulp down","동사","大口喝下","大口喝下","ごくごく飲む； 一気に飲み干す"]]},{"t":"읽기+","w":[["주체","subject","명사","主体","主體","主体； 動作の主"],["높이다 / 높임말","to raise","동사","提高；敬语","提高；敬語","高める； 敬語にする / 敬語"],["과도하다","excessive","형용사","过度","過度","過度だ； 度を越している"],["자칫","carelessly, if one slips","부사","稍不留神就；万一","稍不留神就；萬一","うっかり； 一歩間違えると"],["종종","often, from time to time","부사","常常；时而","常常；時而","しばしば； 時々"],["(국회) 의원","member of the National Assembly","명사","议员","議員","議員"],["예의를 갖추다","to show good manners, to be polite","표현","讲礼貌；有礼数","講禮貌；有禮數","礼儀を尽くす； 礼儀正しくする"],["거부감","aversion, resistance","명사","抵触感；反感","牴觸感；反感","抵抗感； 拒否反応"],["지구 온난화","global warming","명사","全球变暖","全球變暖","地球温暖化"],["단열 작용","insulating effect","명사","隔热作用","隔熱作用","断熱作用"],["온실 효과","greenhouse effect","명사","温室效应","溫室效應","温室効果"],["이산화탄소","carbon dioxide","명사","二氧化碳","二氧化碳","二酸化炭素"],["흡수되다","to be absorbed","동사","被吸收","被吸收","吸収される"],["수증기","water vapor","명사","水蒸气","水蒸氣","水蒸気"],["생존하다","to survive","동사","生存","生存","生存する； 生き延びる"],["-기 십상이다","it's easy to, likely to","문형","十有八九会…；很容易…","十有八九會…；很容易…","〜しがちだ； 〜しやすい"],["음주 운전","drunk driving","명사","酒后驾驶","酒後駕駛","飲酒運転"],["농도","concentration","명사","浓度","濃度","濃度"],["주행하다","to drive, to travel","동사","行驶","行駛","走行する"],["불특정 다수","unspecified number of people","명사","不特定多数人","不特定多數人","不特定多数"],["단속하다","to crack down on, to enforce","동사","取缔；查处","取締；查處","取り締まる"],["개선하다","to improve","동사","改善","改善","改善する"],["시급하다","urgent, pressing","형용사","紧迫；迫切","緊迫；迫切","急を要する； 差し迫っている"],["절실히","keenly, desperately","부사","深切地；迫切地","深切地；迫切地","切実に； 痛切に"],["(사고로) 이어지다","to lead to","표현","导致","導致","つながる"],["사명감","sense of duty, sense of mission","명사","使命感","使命感","使命感"],["추상 미술","abstract art","명사","抽象美术","抽象美術","抽象美術"],["타계하다","to pass away","동사","逝世","逝世","逝去する； 他界する"],["지명도","degree of fame, name recognition","명사","知名度","知名度","知名度"],["독자적이다","original, independent","형용사","独创的；独立的","獨創的；獨立的","独創的だ； 独自だ"],["초창기","early days, initial period","명사","初创期","初創期","草創期； 初期"],["부단히 / 부단하게","ceaselessly, constantly","부사","不断地","不斷地","たゆまず； 絶えず"],["역력하다","clearly visible, evident","형용사","明显；清晰可见","明顯；清晰可見","ありありと見える； 歴然としている"]]},{"t":"말하기","w":[["누워서 떡 먹기","a piece of cake","속담","易如反掌","易如反掌","朝飯前"],["애들 앞에서는 숭늉도 못 마신다.","kids copy everything adults do, so be careful in front of them","속담","孩子会模仿大人,在孩子面前要谨言慎行","孩子會模仿大人,在孩子面前要謹言慎行","子どもは大人の真似をするので、子どもの前では気をつけよ"],["우물가에서 숭늉 찾는다.","to be too impatient","속담","操之过急","操之過急","せっかちだ； 気が早い"],["떡 줄 사람은 생각도 하지 않는데 김칫국부터 마신다.","counting your chickens before they hatch","속담","一厢情愿,想得太早","一廂情願,想得太早","捕らぬ狸の皮算用"],["다 된 밥에 재 뿌리기","to spoil something almost finished","속담","功亏一篑,坏人好事","功虧一簣,壞人好事","ほぼ出来上がったものを台無しにする"],["콩 심은 데 콩 나고 팥 심은 데 팥 난다.","you reap what you sow","속담","种瓜得瓜,种豆得豆","種瓜得瓜,種豆得豆","蒔かぬ種は生えぬ； 因果応報"],["떡 본 김에 제사 지낸다.","to seize a chance to do something you wanted anyway","속담","顺势而为,借机行事","順勢而為,藉機行事","ちょうどいい機会に、したかったことをする"],["보기 좋은 떡이 먹기도 좋다.","good-looking things are also better to use","속담","外观好看的东西也更好用","外觀好看的東西也更好用","見た目がよいものは使い勝手もよい"],["뚝배기보다 장맛이다.","substance matters more than appearance","속담","实质比外表重要","實質比外表重要","見た目より中身が大事"],["팥으로 메주를 쑨대도 곧이듣는다.","to be extremely gullible","속담","极易轻信他人","極易輕信他人","極めてだまされやすい"],["무분별하다","indiscriminate, thoughtless","형용사","无节制的；不加分辨的","無節制的；不加分辨的","無分別だ； 見境がない"],["우려되다","to be worrying, to be a cause for concern","동사","令人担忧","令人擔憂","懸念される； 心配だ"],["다문화 가정","multicultural family","명사","多元文化家庭","多元文化家庭","多文化家庭"],["신조어/은어","new words / slang","명사","新造词/行话","新造詞/行話","新語・造語 / 隠語； スラング"],["외래어/외국어","loanwords / foreign words","명사","外来词/外语","外來詞/外語","外来語 / 外国語"],["국적불명","of unknown nationality","명사","国籍不明","國籍不明","国籍不明"],["파괴하다/파괴되다","to destroy / to be destroyed","동사","破坏/被破坏","破壞/被破壞","破壊する / 破壊される"],["실태","actual situation, real state","명사","实际情况；实态","實際情況；實態","実態"],["욕설","swear words, abusive language","명사","骂人的话；脏话","罵人的話；髒話","罵り言葉； 悪口"],["건전하다","healthy, wholesome","형용사","健康的；健全的","健康的；健全的","健全だ"],["빈도가 높다/낮다","high/low frequency","표현","频率高/低","頻率高/低","頻度が高い・低い"],["방안","measure, solution, plan","명사","方案；办法","方案；辦法","方策； 解決策； 案"],["규제","regulation, restriction","명사","限制；管制","限制；管制","規制"],["야단을 치다","to scold","관용구","训斥；责骂","訓斥；責罵","叱る"],["향상","improvement, advancement","명사","提高；提升","提高；提升","向上"],["인적 자원","human resources","명사","人力资源","人力資源","人的資源"],["바람직하다","desirable, advisable","형용사","可取的；理想的","可取的；理想的","望ましい"],["거주 지역","area of residence","명사","居住地区","居住地區","居住地域"],["영향력이 크다","to have great influence","표현","影响力大","影響力大","影響力が大きい"],["확대되다","to be expanded, to spread","동사","被扩大；扩展","被擴大；擴充套件","拡大される； 広がる"],["-은 -다고 봅니다","I think that is","문형","我认为……是……","我認為……是……","AはBだと思います"],["-은 -다는 입장입니다","my position is that is","문형","我的立场是……是……","我的立場是……是……","AはBだという立場です"],["-는 게 아닌가 싶습니다","I wonder if it isn't..., I tend to think...","문형","我觉得是不是……","我覺得是不是……","〜ではないかと思います"],["-을 긍정적으로/안타깝게 생각합니다","I view positively / regrettably","문형","我对……持积极态度/感到遗憾","我對……持積極態度/感到遺憾","〜を肯定的に・残念に思います"],["-이 바람직하다고/문제라고 생각합니다","I think is desirable / a problem","문형","我认为……是可取的/是个问题","我認為……是可取的/是個問題","〜が望ましい・問題だと思います"],["왜냐하면 -거든요/-기 때문입니다","because...","문형","因为……","因為……","なぜなら〜からです"],["-다는 점에서 이렇게 말씀드릴 수 있습니다","I can say so in that...","문형","从……这一点来说可以这样讲","從……這一點來說可以這樣講","〜という点でこのように言えます"],["-에 근거한 것입니다","it is based on...","문형","是以……为依据的","是以……為依據的","〜に基づいたものです"],["(이름)도 -다고 말한 바 있습니다","has also said that...","문형","也曾说过……","也曾說過……","も〜と述べたことがあります"],["-잖아요/-지 않습니까?","you know..., isn't it...?","문형","……嘛/不是吗?","……嘛/不是嗎?","〜じゃないですか； 〜ではありませんか?"],["예를 들어 볼까요?","Shall we take an example?","표현","我们来举个例子吧?","我們來舉個例子吧?","例を挙げてみましょうか?"],["-과 같은 것을 그 예로 들 수 있습니다","... can be given as an example","문형","可以举……作为例子","可以舉……作為例子","〜のようなものをその例として挙げられます"],["-이 그 예입니다","... is an example of that","문형","……就是一个例子","……就是一個例子","〜がその例です"],["꿩 대신 닭","second best, a substitute","관용구","退而求其次；凑合","退而求其次；湊合","次善のもの； 代用品"],["삼천포로 빠지다","to go off topic","관용구","跑题；偏离主题","跑題；偏離主題","話が脱線する"],["소매치기","pickpocket, pickpocketing","명사","扒手；扒窃","扒手；扒竊","スリ"],["그 정도는 약과","that's nothing","표현","那算不了什么","那算不了什麼","それくらいはまだ序の口だ"],["내 코가 석 자","I have my own troubles to deal with","관용구","自身难保","自身難保","人のことどころではない； 自分のことで手一杯だ"],["부랴부랴","in a great hurry, hurriedly","부사","急急忙忙地","急急忙忙地","大慌てで； 急いで"],["벽창호","stubborn, unreasonable person","명사","死脑筋的人；顽固的人","死腦筋的人；頑固的人","頑固で融通のきかない人"],["김새다","to lose one's enthusiasm, to be a letdown","동사","扫兴；泄气","掃興；洩氣","しらける； がっかりする"],["날 새다","it's too late, the plan is ruined","관용구","白费了；没戏了","白費了；沒戲了","もう手遅れだ； 計画がだめになる"],["감쪽같다","seamless, without a trace","형용사","天衣无缝；不留痕迹","天衣無縫；不留痕跡","跡形もない； 見事に"],["녹초 / 녹초가 되다","worn out, to be exhausted","관용구","精疲力尽；累瘫","精疲力盡；累癱","ぐったり； くたくたになる"],["십년감수","a narrow escape","표현","吓得折寿十年；死里逃生","嚇得折壽十年；死裡逃生","九死に一生を得ること； 寿命が縮む思い"],["좀이 쑤시다","to be restless, to itch to do something","관용구","坐立不安；心里痒痒的","坐立不安；心裡癢癢的","うずうずする； じっとしていられない"],["짱구","person with a big forehead","명사","大脑门的人","大腦門的人","おでこの広い人"],["간이 붓다","to be overly bold, to have nerve","관용구","胆大包天","膽大包天","大胆すぎる； 肝が据わっている"]]},{"t":"비디오","w":[["술이 깨다","to sober up","표현","酒醒","酒醒","酔いがさめる"],["취급이다","to be treated as, to be regarded as","표현","被当作……对待","被當作……對待","〜扱いだ"],["속이 쓰리다","to have a burning stomach","관용구","胃里难受；胃灼热","胃裡難受；胃灼熱","胃がむかむかする"],["훈남","good-looking, nice guy","명사","帅气暖男","帥氣暖男","感じのいいイケメン"],["참신하다","fresh, original","형용사","新颖","新穎","斬新だ； 新鮮だ"],["엇비슷하다","about the same, much alike","형용사","相差无几；大同小异","相差無幾；大同小異","似たり寄ったりだ"],["뻔하다","obvious, predictable","형용사","显而易见；不出所料","顯而易見；不出所料","見え透いている； ありきたりだ"],["쥐 잡듯(이)","thoroughly, relentlessly","표현","彻底搜查；追得很紧","徹底搜查；追得很緊","徹底的に； 容赦なく"],["-차","for the purpose of, by way of","문형","顺便；为了……","順便；為了……","〜のため； 〜がてら"],["단서","clue, lead","명사","线索","線索","手がかり"],["참고로","for your information","부사","顺便说一下；供参考","順便說一下；供參考","参考までに"],["바람직하다","desirable, advisable","형용사","可取的；理想的","可取的；理想的","望ましい"],["반칙","foul, cheating","명사","犯规；违规","犯規；違規","反則"],["딱히","particularly, really","부사","特别；怎么","特別；怎麼","特に； 別に"],["불쑥","suddenly, abruptly","부사","突然；冷不防","突然；冷不防","突然； いきなり"],["변태","pervert, weirdo","명사","变态","變態","変態； 変なやつ"],["행여나","just in case, by any chance","부사","万一；说不定","萬一；說不定","万が一； ひょっとして"],["반출되다","to be taken out","동사","被带出；被运出","被帶出；被運出","持ち出される"],["은밀하다","secret, covert","형용사","隐秘的；秘密的","隱秘的；秘密的","ひそかだ； 内密だ"],["잘다/잘게","small, fine","형용사","细小；细","細小；細","細かい； 小さい"],["초면","first meeting, being strangers","명사","初次见面","初次見面","初対面"],["득템하다","to score a great item, to get a great find","동사","得到好东西","得到好東西","いい物をゲットする； 掘り出し物を手に入れる"],["응급","emergency","명사","紧急；急救","緊急；急救","緊急； 救急"],["발생하다","to occur, to break out","동사","发生","發生","発生する"],["호흡 곤란","difficulty breathing","명사","呼吸困难","呼吸困難","呼吸困難"],["이송하다","to transfer, to transport","동사","转送；运送","轉送；運送","搬送する"],["그럴 리가요?","No way!, That can't be!","표현","怎么可能?","怎麼可能?","まさか!； そんなはずない!"],["뼛속까지 파헤치다","to dig into something thoroughly","관용구","彻底查个底朝天","徹底查個底朝天","とことん掘り下げる"],["갔다 오다","to go and come back","표현","去一趟再回来","去一趟再回來","行って来る"],["연식이 있다","to be of some age, to be old","관용구","上了年纪；有些年头","上了年紀；有些年頭","年季が入っている； 古い"],["빼다","to hold back, to play coy","동사","推托；扭捏","推託；扭捏","出し惜しむ； もったいぶる"]]}]},{"n":3,"theme":"리더십 · 진로·취업","sections":[{"t":"읽기 I · II","w":[["경청하다","to listen attentively","동사","认真倾听；倾听","認真傾聽；傾聽","傾聴する"],["실행으로/에 옮기다","to put into action","표현","付诸行动；付诸实施","付諸行動；付諸實施","実行に移す"],["소임을 다하다","to fulfil one's duty","관용구","尽职尽责；履行职责","盡職盡責；履行職責","任務を果たす"],["근거","basis, grounds","명사","根据；依据","根據；依據","根拠"],["당부하다","to urge, to ask earnestly","동사","嘱咐；叮嘱","囑咐；叮囑","念を押して頼む"],["싣다","to carry, to record","동사","记载；刊登","記載；刊登","載せる；掲載する"],["힘을 실어 주다","to give backing","관용구","给予支持；撑腰","給予支援；撐腰","後押しする；力を貸す"],["과감하다","bold, decisive","형용사","果断；大胆","果斷；大膽","思い切っている；果敢だ"],["인재","talented person, talent","명사","人才","人才","人材"],["등용","appointment, promotion","명사","任用；提拔","任用；提拔","登用"],["기용하다","to appoint, to employ","동사","起用；任用","起用；任用","起用する"],["충성스럽다","loyal","형용사","忠诚；忠心","忠誠；忠心","忠実だ；忠誠心がある"],["신하","subject, retainer","명사","臣子；臣下","臣子；臣下","臣下"],["거느리다","to lead, to have under one","동사","率领；带领","率領；帶領","率いる；従える"],["석학","great scholar","명사","硕学；大学者","碩學；大學者","碩学；大学者"],["다스리다","to rule, to govern","동사","治理；统治","治理；統治","治める"],["이끌다","to lead, to guide","동사","带领；引领","帶領；引領","導く；率いる"],["공유하다","to share","동사","共享；共有","共享；共有","共有する"],["향상시키다","to improve, to raise","동사","提高；改善","提高；改善","向上させる"],["정책","policy","명사","政策","政策","政策"],["(문화)를 꽃피우다","to make flourish","표현","使繁荣昌盛","使繁榮昌盛","を花咲かせる"],["업적","achievement, accomplishment","명사","业绩；功绩","業績；功績","業績；功績"],["반영하다","to reflect, to incorporate","동사","反映；体现","反映；體現","反映する"],["어마어마하다","enormous, immense","형용사","庞大；巨大","龐大；巨大","途方もない；莫大だ"],["어긋남이 없다","to be without error, to be exact","표현","毫无差错；分毫不差","毫無差錯；分毫不差","ずれがない；間違いがない"],["닮다","to resemble, to take after","동사","相似；像","相似；像","似る"],["본받다","to follow as a model, to emulate","동사","效仿；学习","效仿；學習","見習う；手本にする"],["군자","a noble person, a gentleman","명사","君子","君子","君子"],["리더 / 리더십","leader / leadership","명사","领导者 / 领导力","領導者 / 領導力","リーダー / リーダーシップ"],["리더십을 발휘하다","to show leadership","표현","发挥领导力","發揮領導力","リーダーシップを発揮する"],["도덕성","morality, integrity","명사","道德性；品德","道德性；品德","道徳性"],["판단력","judgment","명사","判断力","判斷力","判断力"],["추진력","drive, ability to push things forward","명사","推进力；执行力","推進力；執行力","推進力"],["인간미","human warmth, humanity","명사","人情味","人情味","人間味"],["지식","knowledge","명사","知识","知識","知識"],["비전","vision","명사","远见；愿景","遠見；願景","ビジョン"],["신뢰감","sense of trust, trustworthiness","명사","信赖感","信賴感","信頼感"],["비로소","only then, at last","부사","才；直到那时才","才；直到那時才","ようやく；初めて"],["(임금)의 자리에 오르다","to ascend to","표현","登上","登上","の座に就く"],["학자","scholar","명사","学者","學者","学者"],["알아주다","to acknowledge, to recognise","동사","认可；赏识","認可；賞識","認める；理解してくれる"],["-을/를 대상으로","targeting, aimed at","문형","以……为对象","以……為物件","〜を対象に"],["살아(서) 숨 쉬다","to be alive and breathing, to live vividly","표현","活生生地存在；生动鲜活","活生生地存在；生動鮮活","生きて息づく"]]},{"t":"읽기+","w":[["학대","abuse, maltreatment","명사","虐待","虐待","虐待"],["주술 / 주술성 / 주술적","magic, shamanic quality / shamanic","명사","巫术；巫术性 / 巫术的","巫術；巫術性 / 巫術的","呪術；呪術性 / 呪術的"],["추종하다 / 추종 세력","to follow","동사","追随；追随势力","追隨；追隨勢力","追従する；追従勢力"],["간주되다","to be regarded as","동사","被视为；被认为","被視為；被認為","みなされる"],["잔인하다","cruel","형용사","残忍","殘忍","残酷だ；残忍だ"],["해를 입히다","to harm, to cause damage","표현","造成伤害；加害","造成傷害；加害","害を及ぼす"],["행사하다","to exercise","동사","行使；施加","行使；施加","行使する"],["검색하다","to search","동사","搜索；检索","搜尋；檢索","検索する"],["탐사하다","to explore, to survey","동사","勘探；探测","勘探；探測","探査する"],["확산","spread, diffusion","명사","扩散；蔓延","擴散；蔓延","拡散"],["-와/과는 별도로","separately from, apart from","문형","与……无关；除……之外另外","與……無關；除……之外另外","〜とは別に"],["무제한","unlimited","명사","无限制","無限制","無制限"],["엄연히","clearly, undeniably","부사","明明；确实","明明；確實","厳然と；れっきとして"],["파악하다","to grasp, to figure out","동사","掌握；弄清","掌握；弄清","把握する"],["선언하다","to declare","동사","宣布；宣告","宣佈；宣告","宣言する"],["누르다","to press, to push down","동사","按；压","按；壓","押す"],["-ㄹ/을 수는 없는 노릇이다","cannot just, it is not something one can","문형","总不能……；不可能……的事","總不能……；不可能……的事","〜するわけにはいかない"],["보존하다","to preserve","동사","保存；保护","儲存；保護","保存する"],["설계 / 설계되다","design, to be designed","명사","设计 / 被设计","設計 / 被設計","設計 / 設計される"],["변형","transformation, deformation","명사","变形；改变","變形；改變","変形"],["핵심","core, key point","명사","核心；关键","核心；關鍵","核心"],["부식되다","to corrode, to decay","동사","腐蚀；腐朽","腐蝕；腐朽","腐食する"],["세월을 뛰어넘다","to transcend time","표현","超越岁月","超越歲月","時を超える"],["치밀하다","meticulous, elaborate","형용사","周密；缜密","周密；縝密","綿密だ；緻密だ"],["적합하다","suitable","형용사","适合；合适","適合；合適","適している；適合する"],["갈라지다","to crack, to split","동사","裂开；出现裂缝","裂開；出現裂縫","ひび割れる；割れる"],["공기가 흐르다","air flows, air circulates","표현","空气流动","空氣流動","空気が流れる"],["시간이 흐르다","time passes","표현","时间流逝","時間流逝","時間が流れる"],["방대하다","vast, extensive","형용사","庞大；浩繁","龐大；浩繁","膨大だ"],["(아름다움)을 더하다","to add","표현","增添","增添","を加える"]]},{"t":"말하기","w":[["자아실현","self-realization, self-fulfillment","명사","自我实现","自我實現","自己実現"],["성취감","sense of accomplishment","명사","成就感","成就感","達成感"],["적성","aptitude","명사","性向；适合的才能","性向；適合的才能","適性"],["진로","career path","명사","出路；职业方向","出路；職業方向","進路"],["기여하다","to contribute","동사","贡献；有贡献","貢獻；有貢獻","寄与する；貢献する"],["자립","independence, self-reliance","명사","自立","自立","自立"],["채용","hiring, recruitment","명사","录用；招聘","錄用；招聘","採用"],["열정","passion, enthusiasm","명사","热情","熱情","情熱"],["주인 의식","sense of ownership","명사","主人翁意识","主人翁意識","当事者意識；オーナーシップ"],["구직자","job seeker","명사","求职者","求職者","求職者"],["연봉","annual salary","명사","年薪","年薪","年俸；年収"],["복리후생","employee welfare, benefits","명사","福利待遇","福利待遇","福利厚生"],["준수","compliance, observance","명사","遵守","遵守","遵守"],["수당","allowance, extra pay","명사","津贴；补贴","津貼；補貼","手当"],["지원","support, subsidy","명사","支援；资助","支援；資助","支援"],["학자금","tuition fund, school expenses","명사","学费","學費","学資金；学費"],["운행","operation, running a route","명사","运行；行驶","執行；行駛","運行"],["-이라든가 이런 면에서 도움이 될 겁니다","like ~ will be helpful in this respect.","표현","像……之类的，在这方面会有帮助的。","像……之類的，在這方面會有幫助的。","〜といった点で役に立つと思います。"],["-다면 -어 주겠습니다","If, I will do ~ for you.","표현","如果……的话，我就为您……","如果……的話，我就為您……","もし〜なら、〜して差し上げます。"],["그렇게 생각할 수도 있겠네요.","I can see how you might think so.","표현","也可以这样想呢。","也可以這樣想呢。","そう考えることもできますね。"],["하지만 틀린 말(씀)은 아닌데","It's not wrong, but…","표현","说得也没错，不过……","說得也沒錯，不過……","間違った話ではないのですが…"],["그러게 말입니다. 그런데","You're right. But…","표현","是啊。不过……","是啊。不過……","そうですよね。でも…"],["-다는 통계/자료도 있습니다","There are statistics/data saying that ~","표현","也有统计/资料显示……","也有統計/資料顯示……","〜という統計／資料もあります。"],["-에 따르면 -다고 합니다","According to ~, they say that ~","표현","据……称，……","據……稱，……","〜によると、〜そうです。"]]},{"t":"비디오","w":[["심호흡하다","to take a deep breath","동사","深呼吸","深呼吸","深呼吸する"],["피가 통하다","for blood to flow, to get circulation going","표현","血液流通","血液流通","血が通う；血行が良くなる"],["체기","indigestion, upset stomach","명사","积食；消化不良","積食；消化不良","消化不良；食べ物がつかえた感じ"],["겹치다","to overlap, to pile up","동사","重叠；叠加","重疊；疊加","重なる"],["주책 맞다/주책 맞게","to be tactless","표현","不稳重；老不正经","不穩重；老不正經","軽はずみだ；年甲斐もなく振る舞う"],["자기 통제","self-control","명사","自我控制","自我控制","自己統制；自己管理"],["명심하다","to keep in mind, to take to heart","동사","铭记；牢记","銘記；牢記","肝に銘じる；心に刻む"],["-부로","as of ~, effective ~","문형","自……起；从……起","自……起；從……起","〜付けで；〜をもって"],["들키다","to get caught, to be found out","동사","被发现；败露","被發現；敗露","ばれる；見つかる"],["굳이","necessarily, go out of one's way to","부사","偏要；非要","偏要；非要","わざわざ；あえて"],["숨소리도 내지 않다","to not make a sound, to hold one's breath","표현","屏住呼吸；不出声","屏住呼吸；不出聲","息を殺す；物音一つ立てない"],["말을 놓다","to speak casually","관용구","说半语；不用敬语","說半語；不用敬語","ため口で話す；敬語をやめる"],["수(를) 쓰다","to use a trick, to make a move","관용구","耍手段；想办法","耍手段；想辦法","手を打つ；策を講じる"],["미흡하다","insufficient, lacking","형용사","不足；不完善","不足；不完善","不十分だ；足りない"],["따로 놀다","to be out of sync, to go separate ways","표현","各行其是；不协调","各行其是；不協調","ちぐはぐだ；バラバラに動く"],["달리다","to be lacking, to run short","동사","不足；吃力","不足；吃力","足りない；不足する"],["유독","especially, particularly","부사","唯独；特别","唯獨；特別","とりわけ；特に"],["격의 없이 지내다","to be on close, unreserved terms","표현","不拘礼节地相处；关系亲密","不拘禮節地相處；關係親密","打ち解けて付き合う；隔てなく過ごす"],["끼 부리다","to flirt, to show off one's charm","표현","卖弄风情；撒娇卖萌","賣弄風情；撒嬌賣萌","色気を振りまく；媚びる"],["광대가 리프팅 되다/승천하다","to be unable to stop smiling","표현","嘴角上扬；笑得合不拢嘴","嘴角上揚；笑得合不攏嘴","にやけが止まらない"],["심혈을 기울이다","to put one's heart and soul into","관용구","倾注心血","傾注心血","心血を注ぐ"],["난리 나다","to be in an uproar, all hell breaks loose","표현","乱成一团；闹翻天","亂成一團；鬧翻天","大騒ぎになる"],["발 연기(하다)","bad acting, to act badly","표현","演技拙劣；演技差","演技拙劣；演技差","下手な演技"],["일말의 가능성","a slight chance, a sliver of possibility","표현","一丝可能性","一絲可能性","わずかな可能性"],["-은/는 어떻게 하고?","What about ~?","표현","那……怎么办？","那……怎麼辦？","〜はどうするの？"],["-답지 않게","unlike ~, not befitting ~","문형","不像……；与……不相称","不像……；與……不相稱","〜らしくなく"]]}]},{"n":4,"theme":"법 · 사건·사고","sections":[{"t":"읽기 I · II","w":[["배심원","juror, jury member","명사","陪审员","陪審員","陪審員"],["법원","court","명사","法院","法院","裁判所； 法院"],["검찰","public prosecutors' office, the prosecution","명사","检察机关；检方","檢察機關；檢方","検察"],["사법","judicature, the administration of justice","명사","司法","司法","司法"],["다가가다","to approach, to get closer to","동사","走近；靠近","走近；靠近","近づく； 歩み寄る"],["방안","plan, measure, way","명사","方案；办法","方案；辦法","方策； 対策"],["국민 참여 재판","citizen participation trial","명사","国民参与审判","國民參與審判","国民参与裁判"],["건전하다","sound, healthy","형용사","健全；健康","健全；健康","健全だ"],["취지","purpose, intent","명사","宗旨；意图","宗旨；意圖","趣旨"],["평가하다","to evaluate, to assess","동사","评价；评估","評價；評估","評価する"],["구속력","binding force","명사","约束力","約束力","拘束力"],["실효성","effectiveness, practical effect","명사","实效性","實效性","実効性"],["개선하다","to improve, to reform","동사","改善","改善","改善する"],["과제","task, challenge to be tackled","명사","课题；任务","課題；任務","課題"],["법정","courtroom","명사","法庭","法庭","法廷"],["피고","defendant, the accused","명사","被告","被告","被告"],["피고인","defendant, the accused","명사","被告人","被告人","被告人"],["피고인석","defendant's seat, dock","명사","被告席","被告席","被告人席"],["나란히","side by side, in a row","부사","并排；并肩","並排；並肩","並んで"],["총격을 가하다","to open fire, to shoot at","표현","开枪射击","開槍射擊","銃撃を加える"],["혐의","suspicion, charge","명사","嫌疑","嫌疑","容疑； 嫌疑"],["기소되다","to be indicted, to be prosecuted","동사","被起诉","被起訴","起訴される"],["해적","pirate","명사","海盗","海盜","海賊"],["논고","prosecutor's closing statement","명사","论告","論告","論告"],["변호인","defense counsel, defense lawyer","명사","辩护人","辯護人","弁護人"],["변론","defense argument, pleading","명사","辩论；辩护","辯論；辯護","弁論"],["유무죄","guilt or innocence","명사","有罪无罪","有罪無罪","有罪か無罪か； 有無罪"],["판단하다","to judge, to decide","동사","判断","判斷","判断する"],["쟁점","point at issue, key issue","명사","争议焦点","爭議焦點","争点"],["증거","evidence","명사","证据","證據","証拠"],["양심","conscience","명사","良心","良心","良心"],["평결","verdict","명사","裁决；评决","裁決；評決","評決"],["부산 지법","Busan District Court","명사","釜山地方法院","釜山地方法院","釜山地方裁判所"],["형사 합의부","criminal panel","명사","刑事合议庭","刑事合議庭","刑事合議部"],["부장판사","presiding judge","명사","审判长；部长法官","審判長；部長法官","部総括判事； 裁判長"],["강도","robbery, robber","명사","抢劫；强盗","搶劫；強盜","強盗"],["살인 미수","attempted murder","명사","杀人未遂","殺人未遂","殺人未遂"],["적용하다","to apply","동사","适用","適用","適用する"],["무기 징역","life imprisonment","명사","无期徒刑","無期徒刑","無期懲役"],["선고하다","to pronounce, to sentence","동사","宣判","宣判","宣告する； 言い渡す"],["징역","imprisonment, prison term","명사","徒刑；有期徒刑","徒刑；有期徒刑","懲役"],["중형","heavy sentence","명사","重刑","重刑","重刑"],["대법원","Supreme Court","명사","大法院","大法院","大法院； 最高裁判所"],["형사 소송법","Criminal Procedure Act","명사","刑事诉讼法","刑事訴訟法","刑事訴訟法"],["획기적","groundbreaking, epoch-making","명사","划时代的","劃時代的","画期的"],["도입하다","to introduce, to adopt","동사","引进；引入","引進；引入","導入する"],["대법원장","Chief Justice of the Supreme Court","명사","大法院院长","大法院院長","大法院長； 最高裁長官"],["확대하다","to expand, to enlarge","동사","扩大","擴大","拡大する"],["정착되다","to take root, to become established","동사","扎根；确立","紮根；確立","定着する"],["재판부","trial panel, the court","명사","审判庭；审判组","審判庭；審判組","裁判部"],["직권","official authority, ex officio power","명사","职权","職權","職権"],["활성화되다","to be revitalized, to become active","동사","被激活；变得活跃","被啟用；變得活躍","活性化する"],["중범죄","serious crime, felony","명사","重罪","重罪","重犯罪"],["원칙","principle","명사","原则","原則","原則"],["거부하다","to refuse, to reject","동사","拒绝","拒絕","拒否する"],["질","quality","명사","质量；品质","質量；品質","質"],["여건","conditions, circumstances","명사","条件；环境","條件；環境","条件； 環境"],["여건이 마련되다","for the conditions to be put in place","표현","条件得以具备","條件得以具備","条件が整う"]]},{"t":"읽기+","w":[["일컫다","to call, to refer to as","동사","称为；称作","稱為；稱作","称する； 呼ぶ"],["정형화되다","to be standardized, to be formalized","동사","被定型；被模式化","被定型；被模式化","定型化される"],["한정 짓다","to limit, to confine","동사","限定","限定","限定する"],["배치하다","to place, to arrange","동사","配置；安排","配置；安排","配置する"],["-(이)기는 하나","It is..., but..., although it is...","문형","虽然是……,但是……","雖然是……,但是……","〜ではあるが"],["-(이)라 하는 것이 옳다","it is right to call it...","문형","称之为……才对","稱之為……才對","〜と言うのが正しい"],["-(이)라 할 수 있다","it can be called..., one may say it is...","문형","可以说是……","可以說是……","〜と言える"],["피의자","criminal suspect","명사","犯罪嫌疑人","犯罪嫌疑人","被疑者； 容疑者"],["진술","statement, testimony","명사","陈述；供述","陳述；供述","供述"],["획기적이다","groundbreaking, epoch-making","형용사","划时代的","劃時代的","画期的だ"],["전환","shift, change, conversion","명사","转换；转变","轉換；轉變","転換"],["'미란다 권리'","Miranda rights","명사","米兰达权利","米蘭達權利","ミランダ権利； ミランダ警告"],["묵비권을 행사하다","to exercise the right to remain silent","표현","行使沉默权","行使沉默權","黙秘権を行使する"],["-지 아니하다","does not...","문형","不……","不……","〜しない"],["휴지 조각이 되다","to become worthless","관용구","变成一纸空文","變成一紙空文","紙くず同然になる"],["천연 원료","natural ingredients","명사","天然原料","天然原料","天然原料"],["대안","alternative","명사","替代方案；替代品","替代方案；替代品","代案"],["대중화","popularization","명사","大众化；普及","大眾化；普及","大衆化； 普及"],["유전 공학","genetic engineering","명사","基因工程","基因工程","遺伝子工学"],["(-의) 주목을 받다","to attract attention","표현","受到关注","受到關注","注目を集める"],["-에 힘입어","thanks to..., with the help of...","문형","借助……；靠着……","藉助……；靠著……","〜のおかげで； 〜に支えられて"],["(-의) 길이 트이게 될 전망이다","it is expected that a path will open","표현","预计将打开通路","預計將開啟通路","道が開ける見通しだ"],["경기 침체","economic slump","명사","经济萧条","經濟蕭條","景気低迷"],["경제 전망","economic outlook","명사","经济前景","經濟前景","経済見通し"],["일자리 창출","job creation","명사","创造就业","創造就業","雇用創出"],["성장률","growth rate","명사","增长率","增長率","成長率"],["(경제 전반)에 새 피를 돌게 하다","to inject new blood into","표현","给注入新鲜血液","給注入新鮮血液","新しい風を吹き込む"],["대안으로 부상하다","to emerge as an alternative","표현","作为替代方案崛起","作為替代方案崛起","代案として浮上する"],["고용률","employment rate","명사","就业率","就業率","雇用率"],["(숫자)에 그치다","to be limited to, to stop at","표현","仅限于；仅达到","僅限於；僅達到","にとどまる"],["(숫자)에 달하다","to reach, to amount to","표현","达到","達到","に達する"]]},{"t":"말하기","w":[["세계대전","World War","명사","世界大战","世界大戰","世界大戦"],["붕괴","collapse","명사","崩溃；瓦解","崩潰；瓦解","崩壊"],["복제","cloning, copying","명사","克隆；复制","克隆；複製","複製；クローン"],["시험관아기","test-tube baby","명사","试管婴儿","試管嬰兒","試験管ベビー"],["업적","achievement, accomplishment","명사","业绩；成就","業績；成就","業績"],["동력","driving force, power source","명사","动力","動力","原動力；動力"],["(바람을) 거스르다","to go against","동사","逆而行","逆而行","逆らう"],["조종하다","to pilot, to operate","동사","驾驶；操纵","駕駛；操縱","操縦する"],["이륙","takeoff","명사","起飞","起飛","離陸"],["우주","space, the universe","명사","宇宙；太空","宇宙；太空","宇宙"],["개혁","reform","명사","改革","改革","改革"],["(-에서/-을) 벗어나다","to escape from, to break free of","동사","摆脱；脱离","擺脫；脫離","抜け出す；脱する"],["정권","regime, administration","명사","政权","政權","政権"],["회담","talks, meeting","명사","会谈","會談","会談"],["금리","interest rate","명사","利率","利率","金利"],["융자","loan, financing","명사","贷款；融资","貸款；融資","融資"],["상승하다","to rise, to go up","동사","上升","上升","上昇する"],["주택 담보 대출","mortgage loan","명사","住房抵押贷款","住房抵押貸款","住宅担保ローン"],["부동산","real estate","명사","房地产；不动产","房地產；不動產","不動産"],["저소득층","low-income group","명사","低收入阶层","低收入階層","低所得層"],["이자","interest","명사","利息","利息","利子"],["금융기관","financial institution","명사","金融机构","金融機構","金融機関"],["손해","loss, damage","명사","损失；损害","損失；損害","損害；損"],["파산","bankruptcy","명사","破产","破產","破産"],["그런 분위기 속에서, 그러던 중","in that atmosphere, in the midst of that","표현","在那样的氛围中；就在这时","在那樣的氛圍中；就在這時","そんな雰囲気の中で；そうしているうちに"],["(3)시 경, 무렵, 정오, 자정을 넘기다","around o'clock, around noon, past midnight","표현","点左右；正午前后；过了午夜","點左右；正午前後；過了午夜","時頃；正午頃；午前0時を過ぎる"],["그날, 이튿날, 당일, 그 다음날, 지난 (15)일/화요일","that day","표현","当天；第二天；当日；上个号/星期二","當天；第二天；當日；上個號/星期二","その日；翌日；当日；翌々日；先日/先週の火曜日"],["근방, 부근, 자택","vicinity, nearby, own home","명사","附近；近处；住宅","附近；近處；住宅","付近；近く；自宅"],["(박)모 씨, 묘령의 (여성), (30)대","a Mr./Ms.","표현","某人；不明身份的年轻；多岁","某人；不明身份的年輕；多歲","某；正体不明の若い；代"],["발생하다, 일이 벌어지다, 일으키다, -고 말다","to occur","표현","发生；出事；引起；终于…","發生；出事；引起；終於…","発生する；事が起こる；引き起こす；〜してしまう"],["-을 통해서, -을 가지고, -다가","through, using, while -ing","표현","通过…；用…；正…时","通過…；用…；正…時","〜を通じて；〜を使って；〜していて"],["-을 목적으로, -기 때문에, -에 따라","for the purpose of, because, according to","표현","以…为目的；因为；根据","以…為目的；因為；根據","〜を目的に；〜ため；〜に従って"],["-을 계기로, -는 계기가 되었다, 피해 규모는…","taking … as an opportunity","표현","以…为契机；成为…的契机；受害规模为…","以…為契機；成為…的契機；受害規模為…","〜をきっかけに"]]},{"t":"비디오","w":[["싱글","single","명사","单身","單身","シングル；独身"],["봐주다/봐 드리다","to cut some slack, to go easy on","동사","通融；放过；照顾","通融；放過；照顧","大目に見る；見逃す"],["작작","in moderation, that's enough","부사","适可而止；差不多得了","適可而止；差不多得了","いい加減に；ほどほどに"],["과잉","excess, over-","명사","过剩；过度","過剩；過度","過剰"],["친절을 베풀다","to show kindness","관용구","给予关照；表示好意","給予關照；表示好意","親切にする；親切を施す"],["라이벌","rival","명사","对手；竞争对手","對手；競爭對手","ライバル"],["물리다","to be fed up with","동사","腻；厌烦","膩；厭煩","うんざりする；飽きる"],["공수하다/공수해 오다","to bring in from far away, to airlift","동사","空运；运来","空運；運來","空輸する；遠くから運んでくる"],["성에 안 차다","to be unsatisfying","관용구","不满意；不称心","不滿意；不稱心","物足りない；気に入らない"],["부친 ↔ 모친","father ↔ mother","명사","父亲 ↔ 母亲","父親 ↔ 母親","父親 ↔ 母親"],["상을 당하다","to lose a family member, to be bereaved","관용구","遭遇丧事；家中有人去世","遭遇喪事；家中有人去世","喪に服す；身内に不幸がある"],["빈소","funeral parlor","명사","灵堂；殡仪馆灵位","靈堂；殯儀館靈位","殯所；葬儀場の安置所"],["지병을 앓다","to suffer from a chronic illness","관용구","患有慢性病","患有慢性病","持病を患う"],["청천벽력","a bolt from the blue","명사","晴天霹雳","晴天霹靂","青天の霹靂"],["하필","of all things, of all times","부사","偏偏","偏偏","よりによって"],["유감이다","to be regrettable, to be sorry","형용사","遗憾","遺憾","残念だ；遺憾だ"],["복귀","return, comeback","명사","回归；复职","迴歸；復職","復帰"],["투병생활","life of fighting an illness","명사","抗病生活","抗病生活","闘病生活"],["말리다","to stop, to dissuade","동사","劝阻；拦住","勸阻；攔住","止める；引き止める"],["임무","mission, duty","명사","任务","任務","任務"],["마땅하다/마땅한","proper, fitting, right","형용사","理应；应当；合适","理應；應當；合適","当然だ；ふさわしい"],["요점 정리","summary of key points","명사","要点总结","要點總結","要点整理"],["기막히다","to be astounding, to be speechless","형용사","令人无语；荒唐","令人無語；荒唐","呆れる；あきれて物も言えない"],["염치없다/염치없지만-","to be shameless, I'm shameless to ask, but…","형용사","厚脸皮；不好意思，但是…","厚臉皮；不好意思，但是…","厚かましい；厚かましいですが…"],["배(가) 아프다","to be jealous","관용구","嫉妒；眼红","嫉妒；眼紅","妬ましい；嫉妬する"],["설마","surely not, you don't mean to say…","부사","难道；不会是…吧","難道；不會是…吧","まさか"],["고수","expert, master","명사","高手","高手","達人；高手"],["거기서 거기다","to be all much the same","표현","半斤八两；差不多","半斤八兩；差不多","どれも似たり寄ったりだ"],["센 척하다","to act tough","표현","装强硬；逞强","裝強硬；逞強","強がる"]]}]},{"n":5,"theme":"주택 · 지형·기후","sections":[{"t":"비디오","w":[["현실주의자","realist","명사","现实主义者","現實主義者","現実主義者"],["폭격기","bomber","명사","轰炸机","轟炸機","爆撃機"],["전설","legend","명사","传奇","傳奇","伝説"],["기록이 깨지다","a record is broken","표현","纪录被打破","紀錄被打破","記録が破られる"],["국보/국보급","national treasure, national-treasure class","명사","国宝；国宝级","國寶；國寶級","国宝；国宝級"],["전성기/제2의 전성기","prime, heyday, second prime","명사","巅峰期；第二个巅峰期","巔峰期；第二個巔峰期","全盛期；第二の全盛期"],["냉정/냉정하다/냉정하게","coolness, cool-headed, coolly","명사","冷静；冷静的；冷静地","冷靜；冷靜的；冷靜地","冷静；冷静だ；冷静に"],["열정","passion","명사","热情","熱情","情熱"],["필기하다","to take notes","동사","做笔记","做筆記","ノートを取る；筆記する"],["압도적으로","overwhelmingly","부사","压倒性地","壓倒性地","圧倒的に"],["-을/를 직업으로 삼다","to make one's profession","문형","以……为职业","以……為職業","〜を職業とする"],["오로지","only, solely","부사","只；一心","只；一心","ひたすら；ただ〜だけ"],["범접하다/범접하지 못할, 범접할 수 없는","to approach, unapproachable","동사","靠近；无法企及的","靠近；無法企及的","近づく；近寄りがたい"],["넘보다/넘볼 수 없는","to covet, to look down on, unrivaled","동사","觊觎；小看；无可匹敌的","覬覦；小看；無可匹敵的","狙う；見くびる；並ぶ者のいない"],["끊임없이","ceaselessly, constantly","부사","不断地","不斷地","絶え間なく"],["-내내/선수 생활 내내","throughout","문형","整个……期间","整個……期間","〜の間ずっと"],["엄청나다","tremendous, enormous","형용사","巨大；惊人","巨大；驚人","とてつもない；ものすごい"],["치열하다/치열하게","fierce, intense, fiercely","형용사","激烈；激烈地","激烈；激烈地","熾烈だ；激しい；熾烈に"],["자책하다","to blame oneself","동사","自责","自責","自責する；自分を責める"],["결벽","obsession with cleanliness/perfection","명사","洁癖","潔癖","潔癖"],["깔끔떨다/깔끔하다","to be fussy about neatness, neat and tidy","동사","爱整洁；干净利落","愛整潔；乾淨利落","きれい好きにふるまう；さっぱりしている"],["장수","longevity, long-lasting career","명사","长寿；长久的职业生涯","長壽；長久的職業生涯","長寿；長く現役を続けること"],["심정","feelings, state of mind","명사","心情；心境","心情；心境","心情；気持ち"],["구도자","seeker of truth, devout seeker","명사","求道者","求道者","求道者"],["신성시하다","to regard as sacred","동사","视为神圣","視為神聖","神聖視する"],["기대를 충족시키다","to meet expectations","표현","满足期待","滿足期待","期待に応える"],["-는 게 무슨 의미가 있을까","What is the point of doing …?","표현","……有什么意义呢？","……有什麼意義呢？","〜することに何の意味があるだろうか"],["이(그, 저)러다 말다/이러다 마는","to do halfway and stop, halfheartedly","표현","做做停停；半途而废","做做停停；半途而廢","やりかけてやめる；中途半端な"],["-라도","even, even if it's","표현","即使是……也","即使是……也","〜でも；〜であっても"],["-에서 비롯되다","to stem from, to originate in","표현","源于……","源於……","〜に由来する；〜から生じる"],["후회가 밀려오다","to be overwhelmed by regret","표현","悔意涌上心头","悔意湧上心頭","後悔が押し寄せる"]]}]},{"n":6,"theme":"인구 · 환경문제","sections":[{"t":"비디오","w":[["본인","oneself, the person in question","명사","本人","本人","本人"],["성과를 내다","to produce results","표현","取得成果","取得成果","成果を出す"],["장인","master craftsman","명사","匠人；工匠","匠人；工匠","職人；匠"],["다가가다","to approach, to draw near","동사","走近；接近","走近；接近","近づく"],["갈구하다","to crave, to yearn for","동사","渴求","渴求","渇望する；切に求める"],["가치가 뛰다","value soars","표현","身价飙升","身價飆升","価値が跳ね上がる"],["박하다/박하게 ↔ 후하다/후하게","stingy, harsh ↔ generous","형용사","吝啬；苛刻 ↔ 慷慨；宽厚","吝嗇；苛刻 ↔ 慷慨；寬厚","けちだ；辛い ↔ 気前がよい；甘い"],["도달하다","to reach, to attain","동사","达到；抵达","達到；抵達","到達する"],["주제넘다/주제넘게","presumptuous, presumptuously","형용사","冒昧；僭越；不自量力","冒昧；僭越；不自量力","出しゃばりだ；分をわきまえない"],["정이 가다/정이 안 가다","to take a liking to, not to warm to","표현","有好感；没有好感","有好感；沒有好感","情が湧く；好感が持てない"],["형편","circumstances, financial situation","명사","境况；家境","境況；家境","暮らし向き；事情"],["채무","debt","명사","债务","債務","債務"],["폭발적이다","explosive, booming","형용사","爆发性的","爆發性的","爆発的だ"],["대체 가능하다 ↔ 대체 불가능하다","replaceable ↔ irreplaceable","표현","可替代 ↔ 不可替代","可替代 ↔ 不可替代","代替可能だ ↔ 代替不可能だ"],["울컥(울컥)하다","to well up with emotion, to choke up","동사","心头一热；情绪涌上来","心頭一熱；情緒湧上來","感情がこみ上げる；かっとなる"],["영광이다","it is an honor","표현","是一种荣耀","是一種榮耀","光栄だ"],["유망주","promising prospect, rising star","명사","有潜力的新人","有潛力的新人","有望株；期待の新人"],["도취하다","to be intoxicated with","동사","陶醉于","陶醉於","陶酔する；酔いしれる"],["어차피","anyway, in any case","부사","反正","反正","どうせ"],["나름(대로)","in one's own way","명사","按自己的方式；自有……","按自己的方式；自有……","それなりに；自分なりに"],["열등감","inferiority complex","명사","自卑感","自卑感","劣等感"],["동기부여","motivation","명사","激励；动力","激勵；動力","動機づけ；モチベーション"],["조만간에","soon, before long","부사","不久；早晚","不久；早晚","近いうちに；遅かれ早かれ"],["샴페인을 너무 일찍 터뜨리다","to celebrate too early","관용구","过早庆祝","過早慶祝","早まって祝う"],["싸움닭 같다","to be combative","관용구","好斗","好鬥","けんか腰だ"],["-(이)라는 말 (잘) 아시죠?","You know the saying \"…\", right?","표현","你知道“……”这句话吧？","你知道“……”這句話吧？","「〜」という言葉をご存じですよね？"],["-되","…, but","문형","……，但……","……，但……","〜するが、ただし〜"]]}]},{"n":7,"theme":"교육 · 교육제도","sections":[{"t":"비디오","w":[["공을 들이다","to put effort into, to take great pains","표현","下功夫；花心思","下功夫；花心思","力を入れる；手間をかける"],["실험하다","to experiment, to test","동사","做实验；试验","做實驗；試驗","実験する"],["확연하다/확연하게","clear, distinct","형용사","明显；确凿","明顯；確鑿","はっきりしている；明らかだ"],["무난하다/무난하게","fine, acceptable, unremarkable","형용사","还可以；无大碍","還可以；無大礙","無難だ"],["가급적이면","if possible, preferably","부사","尽可能；最好","儘可能；最好","できれば；なるべく"],["꺼리다","to avoid, to be reluctant about","동사","忌讳；不愿意","忌諱；不願意","嫌がる；避ける"],["과연","indeed, as expected, really","부사","果然；究竟","果然；究竟","果たして；やはり"],["몸에 배다","to become a habit, to be ingrained","표현","养成习惯；根深蒂固","養成習慣；根深蒂固","身につく；習慣になる"],["사용 후기","product review, user review","명사","使用评价；用后感","使用評價；用後感","使用後のレビュー；口コミ"],["교묘하다/교묘하게","clever, sly","형용사","巧妙；狡猾","巧妙；狡猾","巧妙だ"],["시식/무료 시식 코너","food sampling, free sample corner","명사","试吃；免费试吃区","試吃；免費試吃區","試食；無料試食コーナー"],["바퀴/한 바퀴 돌다","a lap, to go around once","표현","一圈；转一圈","一圈；轉一圈","一周；一周する"],["눈치가 보이다/눈치를 보다","to feel awkward about others' reactions","표현","感到不好意思；看人脸色","感到不好意思；看人臉色","気まずく感じる；顔色をうかがう"],["미끼/미끼를 던지다","bait, to dangle bait","명사","诱饵；抛出诱饵","誘餌；丟擲誘餌","餌；餌をまく"],["유인하다","to lure, to entice","동사","引诱；诱导","引誘；誘導","誘い込む；おびき寄せる"],["낱낱이/낱낱이 파헤치다","one by one in full detail","부사","一一地；彻底查清","一一地；徹底查清","すべて残らず；洗いざらい調べる"],["종종","often, from time to time","부사","常常；时常","常常；時常","時々；しばしば"],["이른바","so-called","부사","所谓","所謂","いわゆる"],["매출","sales, revenue","명사","销售额","銷售額","売上"],["충동구매","impulse buying","명사","冲动消费","衝動消費","衝動買い"],["마중물","primer, catalyst","명사","引水","引水","呼び水；きっかけ"],["콸콸","gushing","부사","哗哗地","嘩嘩地","ざあざあ；どくどく"],["줄줄이","in a row, one after another","부사","接连不断地；一个接一个","接連不斷地；一個接一個","次々と；ずらりと"],["끌어모으다","to gather, to draw in","동사","聚集；吸引","聚集；吸引","かき集める；呼び込む"],["대공황","the Great Depression","명사","大萧条","大蕭條","大恐慌"],["불황 ↔ 호황","recession ↔ boom","명사","不景气 ↔ 繁荣","不景氣 ↔ 繁榮","不況 ↔ 好況"],["극복하다","to overcome","동사","克服","克服","克服する"],["과감하다","bold, decisive","형용사","果断；大胆","果斷；大膽","思い切りがよい；大胆だ"],["구독권/정기구독권","subscription pass, regular subscription","명사","订阅券；定期订阅","訂閱券；定期訂閱","購読券；定期購読"],["저렴하다","cheap, inexpensive","형용사","便宜；低廉","便宜；低廉","安い；安価だ"],["현혹시키다 ↔ 현혹되다","to dazzle","동사","迷惑；蛊惑 ↔ 被迷惑","迷惑；蠱惑 ↔ 被迷惑","惑わす ↔ 惑わされる"],["진작 -았/었어야지","You should have earlier","문형","早就该……了","早就該……了","もっと早く〜しておくべきだった"],["나를 뭘로 보고","Who do you take me for?","표현","你把我当成什么人了","你把我當成什麼人了","私を何だと思って"],["알아서","on one's own, as one sees fit","표현","自己看着办；自行","自己看著辦；自行","自分で適当に；任せる"]]}]},{"n":8,"theme":"경영 · 미래 사회","sections":[{"t":"비디오","w":[["아부하다","to flatter, to suck up","동사","阿谀奉承；拍马屁","阿諛奉承；拍馬屁","おべっかを使う；媚びる"],["모방","imitation, copying","명사","模仿","模仿","模倣"],["처세","getting along in society, social savvy","명사","处世","處世","処世"],["달인","master, expert","명사","达人；高手","達人；高手","達人"],["조교","teaching assistant","명사","助教","助教","助手；助教"],["은근하다/은근히","subtle, quiet","형용사","隐约；暗暗","隱約；暗暗","それとなく；ひそかに"],["순조롭다","smooth, going well","형용사","顺利","順利","順調だ"],["호감도","likability, favorable impression","명사","好感度","好感度","好感度"],["무의식적으로, 무의식 중에/의식적으로","unconsciously","부사","无意识地；不知不觉中 / 有意识地","無意識地；不知不覺中 / 有意識地","無意識に；知らず知らず / 意識的に"],["신뢰하다","to trust","동사","信赖；信任","信賴；信任","信頼する"],["임기응변","improvisation, thinking on one's feet","명사","随机应变","隨機應變","臨機応変"],["본능","instinct","명사","本能","本能","本能"],["종족보존","preservation of the species","명사","种族延续","種族延續","種の保存"],["배척하다","to reject, to exclude, to ostracize","동사","排斥","排斥","排斥する"],["동반하다/동반자","to accompany, companion","동사","伴随；陪同；同伴","伴隨；陪同；同伴","同伴する；同伴者"],["사정/사정이 생기다, 사정이 있다","circumstances, something came up","명사","情况；有事","情況；有事","事情；事情ができる、事情がある"],["신세를 지다","to be indebted to, to owe someone a favor","표현","受人照顾；欠人情","受人照顧；欠人情","世話になる"],["고립/고립되다","isolation, to be isolated","명사","孤立；被孤立","孤立；被孤立","孤立；孤立する"],["격하다/격해지다","intense, violent","형용사","激烈；激动","激烈；激動","激しい"],["파견되다","to be dispatched, to be sent","동사","被派遣","被派遣","派遣される"],["증후군","syndrome","명사","综合征；症候群","綜合徵；症候群","症候群"],["일상적이다/일상적인","everyday, routine","형용사","日常的","日常的","日常的だ"],["침해당하다/침해하다","to be infringed upon / to infringe","동사","被侵犯 / 侵犯","被侵犯 / 侵犯","侵害される / 侵害する"],["짝을 짓다","to pair up, to form a pair","표현","配对；结成一对","配對；結成一對","ペアを組む；対になる"],["변기","toilet bowl","명사","马桶","馬桶","便器"],["열흘","ten days","명사","十天","十天","十日間"],["영역","territory, area, realm","명사","领域；范围","領域；範圍","領域；縄張り"],["존중하다/개인 영역을 존중하다","to respect, to respect personal space","동사","尊重；尊重个人空间","尊重；尊重個人空間","尊重する；個人の領域を尊重する"],["구축하다","to build up, to establish","동사","构建；建立","構建；建立","構築する"],["흔적","trace, mark","명사","痕迹","痕跡","痕跡"],["귀찮다","to be a bother, to feel too lazy","형용사","嫌麻烦；懒得","嫌麻煩；懶得","面倒くさい"],["허전하다","to feel empty, to feel something is missing","형용사","空虚；若有所失","空虛；若有所失","物足りない；寂しい"],["-는 게 -는 게 아니다","not really — only seems so","문형","……并不是真的……","……並不是真的……","〜していても〜しているのではない"],["한참/아직 멀었다","a long while, still a long way to go","표현","好一阵子；还差得远","好一陣子；還差得遠","しばらく；まだまだだ"],["그런 게 어딨어?","There's no such thing!, That can't be!","표현","哪有这种事！","哪有這種事！","そんなのあるわけないでしょ"],["(문장)다 이거지?","So you're saying, right?","표현","也就是说……对吧？","也就是說……對吧？","〜ということだよね？"]]}]}];
+const PER=10, ZONES_N=6;
+const POS_EN={"명사":"noun","동사":"verb","형용사":"adjective","부사":"adverb","표현":"expression","관용구":"idiom","문형":"pattern","속담":"proverb"};
+// meaning language (same choice as the vocab page: localStorage k6_lang)
+const LANGS=[["en","English","en"],["zh","简体","zh-Hans"],["zht","繁體","zh-Hant"],["ja","日本語","ja"]];
+const POS_T={
+  zh:{"명사":"名词","동사":"动词","형용사":"形容词","부사":"副词","표현":"表达","관용구":"惯用语","문형":"句型","속담":"俗语"},
+  zht:{"명사":"名詞","동사":"動詞","형용사":"形容詞","부사":"副詞","표현":"表達","관용구":"慣用語","문형":"句型","속담":"俗語"},
+  ja:{"명사":"名詞","동사":"動詞","형용사":"形容詞","부사":"副詞","표현":"表現","관용구":"慣用句","문형":"文型","속담":"ことわざ"}};
+let LANG=(function(){try{const l=localStorage.getItem("k6_lang"); if(LANGS.some(x=>x[0]===l)) return l;}catch(e){} return "en";})();
+const langTag=()=>(LANGS.find(x=>x[0]===LANG)||LANGS[0])[2];
+function mean(w){ return LANG==="en"?w.en:((w.tr&&w.tr[LANG])||w.en); }
+function posLabel(p){ const m=LANG==="en"?POS_EN:POS_T[LANG]; return m&&m[p]?" · "+m[p]:""; }
+// each section is cut into stages of 10 in book order; a short tail (<5) joins the stage before it
+const CHAPTERS=CHS.map(ch=>{ const words=[], stages=[];
+  ch.sections.forEach(sec=>{ const ws=sec.w.map(([kr,en,pos,zh,zht,ja])=>({kr,en,pos,tr:{zh,zht,ja},grp:pos==="명사"?"n":(pos==="동사"||pos==="형용사")?"v":"x"})); words.push(...ws);
+    const chunks=[]; for(let i=0;i<ws.length;i+=PER) chunks.push(ws.slice(i,i+PER));
+    if(chunks.length>1&&chunks[chunks.length-1].length<5){ const l=chunks.pop(); chunks[chunks.length-1].push(...l); }
+    chunks.forEach((c,i)=>stages.push({sec:sec.t,part:i+1,of:chunks.length,words:c})); });
+  return {n:ch.n,theme:ch.theme,words,stages}; });
+const $=id=>document.getElementById(id);
+const rnd=n=>Math.floor(Math.random()*n);
+const pick=a=>a[rnd(a.length)];
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem("k6ex_"+k)||"null");localStorage.setItem("k6ex_"+k,JSON.stringify(v));}catch(e){return null;}}
+function options(w){const WORDS=C.words, mw=mean(w), ok=x=>x!==w&&x.en!==w.en&&mean(x)!==mw;let s=WORDS.filter(x=>ok(x)&&x.grp===w.grp);if(s.length<3)s=WORDS.filter(ok);return shuffle([w,...shuffle(s).slice(0,3)]);}
+const SAVE=Object.assign({cur:1,ch:{}},store("v2")||{});
+const save=()=>store("v2",SAVE);
+let C=CHAPTERS.find(c=>c.n===SAVE.cur)||CHAPTERS[0];
+function S(){ return SAVE.ch[C.n]||(SAVE.ch[C.n]={open:1,seen:{},best:{},stars:{},score:{}}); }
+const STAGES_OF=()=>C.stages;
+function finalOpen(){ return C.stages.every((st,i)=>(S().stars[i]||0)>0); }
+function wordHtml(w){ const L=w.kr.length, cls=L>18?" xl":L>10?" l":""; return `<b class="kr${cls}">${esc(w.kr)}</b><small>${esc(w.pos)}${esc(posLabel(w.pos))}</small>`; }
+
+// ================= sound: chiptune layers + effects =================
+let AC=null, master=null, muted=false, seqOn=false, nextT=0, stepI=0, layers=0;
+function ac(){ if(!AC){ try{AC=new (window.AudioContext||window.webkitAudioContext)(); master=AC.createGain(); master.gain.value=.5; master.connect(AC.destination);}catch(e){} } if(AC&&AC.state==="suspended") AC.resume(); return AC; }
+function note(f,t,d,type,v){ if(!AC||muted) return; const o=AC.createOscillator(),g=AC.createGain(); o.type=type; o.frequency.setValueAtTime(f,t); g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(.0001,t+d); o.connect(g); g.connect(master); o.start(t); o.stop(t+d+.02); }
+function sweep(f1,f2,t,d,type,v){ if(!AC||muted) return; const o=AC.createOscillator(),g=AC.createGain(); o.type=type; o.frequency.setValueAtTime(f1,t); o.frequency.exponentialRampToValueAtTime(f2,t+d); g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(.0001,t+d); o.connect(g); g.connect(master); o.start(t); o.stop(t+d+.02); }
+let NB=null; function noise(t,d,v,freq,type){ if(!AC||muted) return; if(!NB){NB=AC.createBuffer(1,AC.sampleRate*.6,AC.sampleRate);const c=NB.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=Math.random()*2-1;}
+  const s=AC.createBufferSource(),g=AC.createGain(),f=AC.createBiquadFilter(); s.buffer=NB; f.type=type||"highpass"; f.frequency.value=freq; g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(.0001,t+d); s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t+d+.02); }
+const hz=m=>440*Math.pow(2,(m-69)/12);
+const CH_NORMAL=[[57,60,64],[53,57,60],[48,52,55],[55,59,62]];   // Am F C G
+const CH_HEAVEN=[[60,64,67],[57,60,64],[53,57,60],[55,59,62]];   // C Am F G
+const CH_HELL=[[57,60,64],[58,62,65],[57,60,64],[56,59,63]];     // Am Bb Am G#dim-ish
+const LEAD=[76,0,72,74,76,0,79,0,77,76,74,0,72,0,74,76];
+function chords(){ return G&&G.boss?(G.route==="heaven"?CH_HEAVEN:CH_HELL):CH_NORMAL; }
+function step(i,t,sp){
+  const bar=Math.floor(i/16)%4, s=i%16, ch=chords()[bar];
+  if(s%4===0) noise(t,.09,.25,300); if(s%2===1) noise(t,.03,.08,6000);
+  if(layers>=1){ if(s===0||s===8||s===10) note(55,t,.18,"sine",.9),note(110,t,.05,"square",.25); if(s===4||s===12) noise(t,.15,.35,1500); }
+  if(layers>=2 && s%2===0) note(hz(ch[0]-12+(s%4===2?12:0)),t,.12,"square",.11);
+  if(layers>=3){ const n=ch[[0,1,2,1][s%4]]+12; note(hz(n),t,.07,"square",.06); }
+  if(layers>=4 && LEAD[s]) note(hz(LEAD[s]+(ch[0]-57)),t,.14,"sawtooth",.05);
+  if(G&&G.boss&&s===0){ const len=sp*16;
+    if(G.route==="heaven") ch.forEach(n=>{ note(hz(n+12),t,len,"triangle",.035); note(hz(n+12)*1.006,t,len,"triangle",.03); });
+    else { note(hz(ch[0]-24),t,len,"sawtooth",.05); note(hz(ch[0]-18),t+sp*8,sp*6,"square",.03); } }
+  if(G&&G.boss&&G.zone>=4&&s%4===2) noise(t,.05,.12,9000);
+}
+function seqStart(){ if(!ac()||seqOn) return; seqOn=true; nextT=AC.currentTime+.05; stepI=0; }
+function seqStop(){ seqOn=false; }
+function tempo(){ return 150+Math.min(30,G?G.streak*2:0)+(G&&G.boss?G.zone*5:0); }
+setInterval(()=>{ if(!seqOn||!AC) return; const sp=60/tempo()/4; while(nextT<AC.currentTime+.12){ step(stepI,nextT,sp); nextT+=sp; stepI++; } },25);
+const SFX={
+  good:k=>{ if(!ac())return; const t=AC.currentTime, b=72+Math.min(k,16); note(hz(b),t,.07,"square",.12); note(hz(b+7),t+.05,.1,"square",.1); note(hz(b+12),t+.1,.12,"square",.07); },
+  bad:()=>{ if(!ac())return; const t=AC.currentTime; note(110,t,.3,"sawtooth",.12); noise(t,.35,.2,2500); },
+  tier:()=>{ if(!ac())return; const t=AC.currentTime; [72,76,79,84,88].forEach((m,i)=>note(hz(m),t+i*.055,.12,"square",.1)); },
+  laser:()=>{ if(!ac())return; const t=AC.currentTime; sweep(1800,220,t,.16,"square",.07); },
+  boom:()=>{ if(!ac())return; const t=AC.currentTime; noise(t,.4,.35,900,"lowpass"); sweep(160,40,t,.3,"sine",.4); },
+  rocket:()=>{ if(!ac())return; const t=AC.currentTime; sweep(400,1600,t,.35,"triangle",.05); },
+  pop:()=>{ if(!ac())return; const t=AC.currentTime; noise(t,.25,.3,2000); for(let i=0;i<5;i++) noise(t+.08+i*.04,.03,.12,7000); },
+  zone:()=>{ if(!ac())return; const t=AC.currentTime; [60,64,67,72,67,72,76,79].forEach((m,i)=>note(hz(m),t+i*.07,.16,"square",.09)); },
+  whistle:()=>{ if(!ac())return; const t=AC.currentTime; note(hz(81),t,.5,"triangle",.15); note(hz(84),t,.5,"triangle",.12); note(hz(81),t+.55,.6,"triangle",.15); note(hz(84),t+.55,.6,"triangle",.12); }
+};
+$("mute").onclick=()=>{ muted=!muted; $("mute").textContent=muted?"♪ OFF":"♪ ON"; };
+
+// ================= pixel world: drawn on a 320×180 buffer, blitted (tilted on the final run) =================
+const cv=$("cv"), out=cv.getContext("2d"); out.imageSmoothingEnabled=false;
+const buf=document.createElement("canvas"); buf.width=320; buf.height=180;
+const x=buf.getContext("2d"); x.imageSmoothingEnabled=false;
+function px(c,a,b,w,h){ x.fillStyle=c; x.fillRect(Math.round(a),Math.round(b),w,h); }
+function circ(c,cx,cy,r){ for(let yy=-r;yy<=r;yy++){ const w=Math.round(Math.sqrt(r*r-yy*yy)); px(c,cx-w,cy+yy,w*2+1,1); } }
+function spr(map,pal,sx,sy,s){ s=s||1; for(let r=0;r<map.length;r++){ const row=map[r]; for(let c=0;c<row.length;c++){ const ch=row[c]; if(ch!=="."&&pal[ch]) px(pal[ch],sx+c*s,sy+r*s,s,s); } } }
+const SPR={
+ skel:["..www....",".wwwww...",".wkwkw...",".wwwww...","..wkw....","...w.....",".wwwww...","w.www.w..","w..w..w..","...w.....","..w.w....","..w.w....",".ww.ww..."],
+ zomb:["..ggg....",".ggggg...",".grgrg...",".ggggg...","..gkg....","..ppp....","ggppppp..","..ppppp..","..ppppp..","..bbbbb..","..bb.bb..","..bb.bb..",".kkk.kkk."],
+ batA:["w.........w","ww..k.k..ww","wwwkkkkkwww",".wwkrkrkww.","...kkkkk...","....k.k...."],
+ batB:["...........","....k.k....",".wwkkkkkww.","wwwkrkrkwww","w..kkkkk..w","....k.k...."],
+ vamp:["....kkk....","...kpppk...","...prprp...","...ppppp...","....pwp....",".rkkkkkkkr.","rrkkkwkkkrr","rrkkkwkkkrr","rr.kkwkk.rr","r..kkkkk..r","...kkkkk...","...kk.kk...","...kk.kk...","..kkk.kkk.."],
+ ghost:["..wwwww..",".wwwwwww.","wwkwwwkww","wwkwwwkww","wwwwwwwww","wwwkkkwww","wwwwwwwww","wwwwwwwww","wwwwwwwww","w.ww.ww.w"],
+ demon:["h.........h","hh.......hh",".hrrrrrrrh.","..rrrrrrr..","..ryrrryr..","..rrrrrrr..","..rkkkkkr..","...rrrrr...",".rrrrrrrrr.","rr.rrrrr.rr","...rr.rr...","..rrr.rrr.."],
+ imp:["...dddd.....",".dddddddd...","ddddddddddd.","ddyddddyddd.","dddddddddddd",".dddkkkkddd.","..dddddddd..","....l..l...."],
+ angel:["....ooooo....","ww...fff...ww","www.fffff.www","wwwwfefefwwww",".wwwfffffwww.","..wwbbbbbww..","...bbbbbbb...","...bbbbbbb...","....bbbbb....","....bbbbb....",".....f.f....."],
+ tomb:[".sssss.","sssssss","sssksss","sskkkss","sssksss","sssksss","sssssss","sssssss"],
+ cross:["..b..","bbbbb","..b..","..b..","..b..","..b..","..b.."],
+ hand:["g.g.g","g.g.g","ggggg",".ggg.",".ggg."],
+ bones:["w...w.","ww.ww.",".www..","ww.ww.","w..ww."]
+};
+const FOE={ // sprite, palette, flies?, hp-free (one laser kills), explosion colours
+ skel:{m:"skel",p:{w:"#e8e2d0",k:"#1a0a1a"},fly:0,c:["#e8e2d0","#ffffff","#a0a0b0"]},
+ zomb:{m:"zomb",p:{g:"#6ab04c",r:"#ff2a2a",k:"#1a2a10",p:"#5a4a8a",b:"#3a3a5a"},fly:0,c:["#6ab04c","#b8f070","#5a4a8a"]},
+ bat:{m:"batA",p:{w:"#3a1a5a",k:"#1a0a2a",r:"#ff2a2a"},fly:1,c:["#8a5ad6","#ff2a6d","#ffffff"]},
+ vamp:{m:"vamp",p:{k:"#1a0a2a",p:"#e8d8f0",r:"#c8102e",w:"#ffffff"},fly:1,c:["#c8102e","#ff6a8a","#ffffff"]},
+ ghost:{m:"ghost",p:{w:"#d8f0ff",k:"#1a2a4a"},fly:1,c:["#d8f0ff","#05d9e8","#ffffff"]},
+ demon:{m:"demon",p:{h:"#f0e0c0",r:"#d8281e",y:"#ffd319",k:"#2a0a0a"},fly:0,c:["#ff6a1e","#ffd319","#d8281e"]},
+ imp:{m:"imp",p:{d:"#3a3050",y:"#ffd319",k:"#120a1a",l:"#ffe66d"},fly:1,c:["#ffe66d","#ffffff","#8a7aa0"]},
+ fallen:{m:"angel",p:{o:"#7a2a8a",w:"#2a1a3a",f:"#c8a0b0",e:"#ff2a2a",b:"#3a1a4a"},fly:1,c:["#c98bff","#ff2a6d","#ffffff"]}
+};
+// far layers, precomputed for a 640-px loop
+const MT=[],HL=[],CAS=[],CAV=[],CL=[];
+for(let i=0;i<640;i++){
+  MT.push(70+Math.round(18*Math.sin(i/37)+10*Math.sin(i/13+1)+5*Math.sin(i/5)));
+  HL.push(118+Math.round(7*Math.sin(i/23+2)+4*Math.sin(i/9)));
+  const tw=i%80; CAS.push(tw<12?(tw%3===0?58:62)-(i%160<80?14:0):tw<16||tw>70?96:100-Math.round(4*Math.sin(i/7)));
+  CAV.push(8+Math.round(10*Math.abs(Math.sin(i/9))+14*Math.max(0,Math.sin(i/4.3))*(i%23<6?1:0)));
+  CL.push(118+Math.round(5*Math.sin(i/11)+3*Math.sin(i/5+1)));
+}
+const WINDOWS=[]; for(let i=0;i<640;i+=80){ WINDOWS.push([i+4,70],[i+7,78],[i+5,86]); }
+const STARS=Array.from({length:70},()=>[rnd(340)-10,rnd(100),Math.random()]);
+
+// themes: the normal line by speed tier, the final run by zone
+const PAL=[
+  {sky:["#1b0a3c","#3a0f5e","#7a1e6e","#d43d6a","#ff8a4c"],cel:"sun",sun:["#ffd319","#ff6c5c"],far:"mts",mt:"#2a0d4a",hl:"#170733",gd:"#0d0221",ac:"#ff2a6d"},
+  {sky:["#120530","#2d0b5a","#5a1a8a","#a3289e","#ff2a6d"],cel:"sun",sun:["#ffe66d","#ff2a6d"],far:"mts",mt:"#24083f",hl:"#13052b",gd:"#0a011c",ac:"#05d9e8"},
+  {sky:["#04011a","#0b0336","#1a0a5a","#3a0f7a","#05d9e8"],cel:"sun",sun:["#e8f9ff","#05d9e8"],far:"mts",mt:"#100430",hl:"#090222",gd:"#050011",ac:"#05d9e8",stars:1},
+  {sky:["#1a0010","#3a0030","#7a0050","#ff2a6d","#ffd319"],cel:"sun",sun:["#ffffff","#ffd319"],far:"mts",mt:"#2a0020",hl:"#150010",gd:"#0a0008",ac:"#ffd319",stars:1}];
+const ZONES={
+ heaven:[
+  {n:"SUNRISE MEADOW",sky:["#2a3a8a","#5a6ac8","#a88ad8","#ffb3c8","#ffe0a0"],cel:"hsun",far:"mts",mt:"#7a6ab8",hl:"#3a7a5a",gd:"#2a5a3a",ac:"#ffd319",decor:["tree","flower"],foes:["imp"]},
+  {n:"ABOVE THE CLOUDS",sky:["#2a5ac8","#4a7ae0","#7aa0f0","#a8c8f8","#e0ecff"],cel:"hsun",far:"clouds",mt:"#ffffff",hl:"#d8d0f0",gd:"#f4eeff",ac:"#ffd319",decor:["cloud"],foes:["imp"]},
+  {n:"FLOATING ISLES",sky:["#3a4ab8","#5a7ad8","#8ab0e8","#c0d8f0","#fff0d8"],cel:"hsun",far:"isles",mt:"#ffffff",hl:"#d8d0f0",gd:"#f4eeff",ac:"#05d9e8",decor:["cloud","angel"],foes:["imp","fallen"]},
+  {n:"RAINBOW BRIDGE",sky:["#4a3ab8","#7a5ad8","#b08ae8","#f0b8e8","#fff0c0"],cel:"hsun",far:"rainbow",mt:"#ffffff",hl:"#e8d8ff",gd:"#fff4ff",ac:"#ff8ad8",decor:["cloud","pillar"],foes:["imp","fallen"]},
+  {n:"CHOIR OF ANGELS",sky:["#8a5ab8","#c88ad0","#f0b0c8","#ffd8b0","#fff4d0"],cel:"hsun",far:"clouds",mt:"#fff8e8",hl:"#f8e0c8",gd:"#fffaf0",ac:"#ffd319",decor:["angel","pillar"],foes:["fallen"]},
+  {n:"PEARLY GATES",sky:["#ffd8a0","#ffe8b8","#fff0d0","#fff8e8","#ffffff"],cel:"hsun",far:"gate",mt:"#fff8e8",hl:"#f8e8d0",gd:"#ffffff",ac:"#ffd319",decor:["pillar","angel"],foes:["fallen"]}],
+ hell:[
+  {n:"GRAVEYARD",sky:["#05040f","#0f0a24","#1f1238","#2f1a40","#3a2a4a"],cel:"moon",far:"mts",mt:"#1a1430",hl:"#120c22",gd:"#0a0812",ac:"#8affc8",decor:["tomb","cross","dtree"],foes:["skel","bat"],stars:1},
+  {n:"VAMPIRE CASTLE",sky:["#0a0008","#2a0012","#4a0a1e","#6a1028","#8a1a30"],cel:"redmoon",far:"castle",mt:"#12040a",hl:"#0c0206",gd:"#080004",ac:"#ff2a4a",decor:["dtree","tomb"],foes:["bat","vamp"],stars:1},
+  {n:"ZOMBIE FIELDS",sky:["#040a06","#0a1a10","#14301c","#2a4a24","#5a6a2a"],cel:"moon",far:"mts",mt:"#0c1a10",hl:"#08120a",gd:"#060a04",ac:"#8aff4a",decor:["hand","tomb","dtree"],foes:["zomb","skel"],stars:1},
+  {n:"THE DEEP CAVERNS",sky:["#020104","#06030c","#0c0618","#140a22","#1c0e2a"],cel:"",far:"cavern",mt:"#1a1222",hl:"#100a18",gd:"#08050c",ac:"#c98bff",decor:["bones"],foes:["ghost","bat"]},
+  {n:"LAKE OF FIRE",sky:["#1a0200","#3a0800","#6a1400","#a82800","#ff6a00"],cel:"",far:"lava",mt:"#2a0600",hl:"#1a0400",gd:"#100200",ac:"#ffd319",decor:["fire","bones"],foes:["demon","skel"]},
+  {n:"GATES OF HELL",sky:["#200000","#400000","#700808","#a01010","#ff3a1a"],cel:"",far:"gate",mt:"#2a0000",hl:"#1a0000",gd:"#0e0000",ac:"#ffd319",decor:["fire"],foes:["demon","vamp"]}]
+};
+let scroll=0, v=30, vTarget=30, shake=0, flashT=0, flashC="#fff", tilt=0;
+let smoke=[], parts=[], rings=[], pops=[], lines=[], foes=[], lasers=[], rockets=[], decor=[], spawnT=0;
+function tier(){ return G?Math.min(3,Math.floor(G.streak/5)):0; }
+function theme(){ return G&&G.boss?ZONES[G.route][G.zone]:PAL[tier()]; }
+function trainX(){ return 56+Math.min(70,(v-30)*.32); }
+
+function drawTrain(tx,ty,ghost){
+  x.globalAlpha=ghost?.45:1;
+  let body="#c8325a", dark="#5a1030", trim="#ffd319", win="#ffe9a0";
+  if(ghost){ body="#05d9e8"; dark="#037a88"; trim="#bff8ff"; win="#dffcff"; }
+  else if(G&&G.boss&&G.route==="heaven"){ body="#ffc83a"; dark="#8a5a10"; trim="#ffffff"; win="#fff8d0"; }
+  else if(G&&G.boss){ body="#2a1a2a"; dark="#0a0408"; trim="#ff2a2a"; win="#ff8a3a"; }
+  const ph=Math.floor(scroll/3)%2;
+  for(const wx of [-84,-48]){
+    px(dark,tx+wx,ty+2,32,2); px(body,tx+wx,ty+4,32,14); px(trim,tx+wx,ty+15,32,1);
+    for(let k=0;k<4;k++) px(win,tx+wx+3+k*7,ty+7,5,5);
+    for(const o of [5,25]){ px("#111",tx+wx+o-2,ty+18,6,6); px(ph?"#666":"#999",tx+wx+o,ty+20,2,2); }
+    px("#333",tx+wx+32,ty+14,4,2);
+  }
+  px(dark,tx-14,ty-2,18,2); px(body,tx-12,ty,12,18); px(win,tx-9,ty+3,6,5);
+  px(body,tx,ty+7,30,11); px(dark,tx,ty+7,30,1); px(trim,tx-12,ty+14,42,2);
+  px(dark,tx+12,ty+4,6,3); px(dark,tx+22,ty,4,7); px(dark,tx+21,ty-2,6,2);
+  px(dark,tx+30,ty+8,3,10); px(trim,tx+31,ty+10,2,2);
+  for(let k=0;k<4;k++) px("#333",tx+30+k,ty+18-k,1,k+2);
+  for(const o of [-8,6,20]){ px("#111",tx+o-3,ty+17,8,8); px(ph?"#555":"#aaa",tx+o,ty+19+ph*2,2,2); }
+  if(!ghost&&G&&G.lasers>0){ px("#555",tx+8,ty+3,8,3); px(G.lasers>=9?"#ffffff":theme().ac,tx+15,ty+3,4,2); if(G.lasers>=2){ px("#555",tx-40,ty,8,3); px(theme().ac,tx-33,ty,4,2);} }
+  if(!ghost && (tier()>=2||(G&&G.boss&&G.zone>=3))){ x.globalAlpha=.18; x.fillStyle=trim; x.beginPath(); x.moveTo(tx+33,ty+9); x.lineTo(tx+120,ty-8); x.lineTo(tx+120,ty+32); x.closePath(); x.fill(); }
+  x.globalAlpha=1;
+}
+function drawCelestial(T){
+  if(T.cel==="sun"){ const sx=232,sy=104,r=34; for(let yy=-r;yy<0;yy++){ const w=Math.round(Math.sqrt(r*r-yy*yy)); if(yy>-r*.55&&((yy+200)%6<2+Math.floor((yy+r)/8)%2)) continue; px(yy<-r*.5?T.sun[0]:T.sun[1],sx-w,sy+yy,w*2,1);} }
+  else if(T.cel==="moon"||T.cel==="redmoon"){ const red=T.cel==="redmoon"; circ(red?"#5a0a14":"#3a3a5a",236,46,23); circ(red?"#d8283a":"#e8e4d8",236,46,20); circ(red?"#a81828":"#c8c4b8",228,40,4); circ(red?"#a81828":"#c8c4b8",243,52,5); circ(red?"#a81828":"#c8c4b8",240,34,2); }
+  else if(T.cel==="hsun"){ const t=performance.now()/2000; x.globalAlpha=.25; for(let k=0;k<12;k++){ const a=t+k*Math.PI/6; x.strokeStyle="#fff6c0"; x.lineWidth=6; x.beginPath(); x.moveTo(236+Math.cos(a)*24,50+Math.sin(a)*24); x.lineTo(236+Math.cos(a)*70,50+Math.sin(a)*70); x.stroke(); } x.globalAlpha=1; circ("#fff8d0",236,50,21); circ("#ffffff",236,50,16); }
+}
+function drawFar(T){
+  const f=T.far;
+  if(f==="mts"||f==="gate"&&G&&G.route==="hell"){ for(let i=-20;i<340;i++){ const m=MT[(Math.floor(i+scroll*.08)%640+640)%640]; px(T.mt,i,m,1,113-m); } }
+  if(f==="castle"){ for(let i=-20;i<340;i++){ const k=(Math.floor(i+scroll*.08)%640+640)%640, c=CAS[k]; px(T.mt,i,c,1,113-c); } for(const [wx,wy] of WINDOWS){ const sx=((wx-scroll*.08)%640+640)%640-20; if(sx<330&&CAS[wx%640]<wy) px("#ffb03a",sx,wy,2,3); } }
+  if(f==="cavern"){ for(let i=-20;i<340;i++){ const k=(Math.floor(i+scroll*.12)%640+640)%640; px(T.mt,i,-10,1,CAV[k]+10); px(T.mt,i,96+Math.round(CAV[(k+97)%640]*.6),1,40); } }
+  if(f==="lava"){ for(let i=-20;i<340;i++){ const m=MT[(Math.floor(i+scroll*.08)%640+640)%640]+18; px(T.mt,i,m,1,113-m); } const fl=performance.now()/120; for(let i=-20;i<340;i+=4) px((Math.floor(i/4+fl)%3)?"#ff6a00":"#ffd319",i,110+((i+Math.floor(fl))%3),4,3); }
+  if(f==="clouds"||f==="isles"||f==="rainbow"||f==="gate"&&G&&G.route==="heaven"){
+    if(f==="rainbow"){ const RC=["#ff4a6a","#ff9e1f","#ffd319","#5be08a","#4ab0ff","#9a6aff"]; for(let b=0;b<6;b++){ const r=118-b*5; for(let i=40;i<=280;i++){ const d=i-160; if(Math.abs(d)>r) continue; px(RC[b],i,116-Math.sqrt(r*r-d*d),1,5); } } }
+    if(f==="isles"){ for(let k=0;k<5;k++){ const ix=((k*150-scroll*.15)%750+750)%750-90, iy=50+(k*37)%45, w=34+(k*13)%20; px("#6a5a8a",ix+6,iy+6,w-12,6); px("#8a7aa8",ix+2,iy+3,w-4,4); px("#5be08a",ix,iy,w,4); px("#3ab06a",ix,iy+3,w,1); px("#9ae0ff",ix+w/2,iy+12,2,20); } }
+    for(let i=-20;i<340;i++){ const c=CL[(Math.floor(i+scroll*.2)%640+640)%640]-12; px(T.hl,i,c,1,4); px(T.mt,i,c+3,1,30); }
+  }
+  if(f==="gate"){ // the end of the line grows as you get close
+    const p=G?Math.min(1,(G.idx-G.zone*G.zlen)/Math.max(1,G.words.length-G.zone*G.zlen)):0, s=.6+p*.9, gx=250-p*40, gy=112;
+    if(G&&G.route==="heaven"){ x.globalAlpha=.3+.2*Math.sin(performance.now()/300); circ("#fff8c0",gx,gy-40*s,Math.round(40*s)); x.globalAlpha=1;
+      for(const o of [-26,22]){ px("#ffffff",gx+o*s,gy-60*s,6*s,60*s); px("#ffd319",gx+o*s-1,gy-62*s,6*s+2,4*s); }
+      for(let a=0;a<=20;a++){ const ang=Math.PI*a/20; px("#ffd319",gx+Math.cos(ang)*-27*s+1,gy-60*s-Math.sin(ang)*16*s,3*s,3*s); }
+      for(let k=-20;k<20;k+=4) px("#e8d8a0",gx+k*s,gy-56*s,1,56*s); }
+    else { const fl=performance.now()/150; px("#3a0000",gx-34*s,gy-70*s,68*s,70*s); circ("#e8d8c0",gx,gy-58*s,Math.round(26*s)); px("#e8d8c0",gx-16*s,gy-40*s,32*s,14*s);
+      circ("#200000",gx-10*s,gy-60*s,Math.round(6*s)); circ("#200000",gx+10*s,gy-60*s,Math.round(6*s)); circ(Math.floor(fl)%2?"#ff3a1a":"#ffd319",gx-10*s,gy-60*s,Math.round(2*s)); circ(Math.floor(fl)%2?"#ff3a1a":"#ffd319",gx+10*s,gy-60*s,Math.round(2*s));
+      for(let k=-14;k<14;k+=5) px("#200000",gx+k*s,gy-38*s,2,10*s);
+      px("#f0e0c0",gx-30*s,gy-86*s,6*s,14*s); px("#f0e0c0",gx+24*s,gy-86*s,6*s,14*s);
+      for(let k=-40;k<40;k+=6) px((Math.floor(k+fl)%3)?"#ff6a00":"#ffd319",gx+k*s,gy-6-((k+Math.floor(fl*2))%4)*3,4,8); }
+  }
+}
+function drawDecorItem(d,T){
+  const y=d.y;
+  switch(d.t){
+    case "tomb": spr(SPR.tomb,{s:"#6a6a7a",k:"#2a2a3a"},d.x,y-8); break;
+    case "cross": spr(SPR.cross,{b:"#5a3a2a"},d.x,y-7); break;
+    case "hand": spr(SPR.hand,{g:"#6ab04c"},d.x,y-5+Math.round(Math.sin(performance.now()/200+d.x)*1)); break;
+    case "bones": spr(SPR.bones,{w:"#d8d0c0"},d.x,y-5); break;
+    case "dtree": px("#1a0a14",d.x,y-26,3,26); px("#1a0a14",d.x-8,y-20,9,2); px("#1a0a14",d.x+2,y-16,10,2); px("#1a0a14",d.x-8,y-24,2,5); px("#1a0a14",d.x+10,y-20,2,5); break;
+    case "fire": { const f=Math.floor(performance.now()/90+d.x)%3; px("#ff3a1a",d.x,y-6-f,6,6+f); px("#ffd319",d.x+2,y-3-f,2,3+f); break; }
+    case "tree": px("#5a3a2a",d.x+4,y-8,3,8); circ("#3ab06a",d.x+5,y-13,6); circ("#5be08a",d.x+4,y-15,3); break;
+    case "flower": px("#3ab06a",d.x+1,y-4,1,4); px(d.c,d.x,y-6,3,3); break;
+    case "pillar": px("#fffaf0",d.x,y-46,8,46); px("#e8d8b0",d.x+2,y-46,1,46); px("#ffd319",d.x-2,y-48,12,3); px("#ffd319",d.x-2,y-2,12,2); break;
+    case "cloud": circ("#ffffff",d.x,d.y,6); circ("#ffffff",d.x+8,d.y-3,8); circ("#ffffff",d.x+17,d.y,6); px("#e8e0ff",d.x-5,d.y+3,28,3); break;
+    case "angel": spr(SPR.angel,{o:"#ffd319",w:"#ffffff",f:"#ffd9b0",e:"#3a2a4a",b:"#d8e8ff"},d.x,d.y+Math.round(Math.sin(performance.now()/300+d.x)*3)); break;
+  }
+}
+function render(dt){
+  const T=theme();
+  scroll+=v*dt;
+  // ---- background ----
+  const bh=[24,22,20,18,40]; let y=-20; T.sky.forEach((c,i)=>{ const h=bh[i]+(i===0?20:0); px(c,-30,y,380,h+1); if(i<4) for(let k=-30;k<350;k+=2) px(T.sky[i+1],k+((y/2)%2),y+h-1,1,1); y+=h; });
+  if(T.stars) for(const s of STARS){ x.globalAlpha=.4+.6*Math.abs(Math.sin(performance.now()/600+s[2]*9)); px("#fff",s[0],s[1],1,1); } x.globalAlpha=1;
+  drawCelestial(T); drawFar(T);
+  if(T.far!=="clouds"&&T.far!=="isles"&&T.far!=="rainbow"&&!(T.far==="gate"&&G&&G.route==="heaven")) for(let i=-20;i<340;i++){ const h=HL[(Math.floor(i+scroll*.3)%640+640)%640]; px(T.hl,i,h,1,140-h); }
+  px(T.gd,-30,132,380,80);
+  if(T.far==="lava") for(let i=-20;i<340;i+=6) px((Math.floor(i/6+performance.now()/150)%4)?"#5a1000":"#a82800",i,170+(i%3),6,10);
+  // ---- decor (mid-ground) ----
+  if(G&&G.boss){ const last=decor.length?decor[decor.length-1].x:0; if(last<330){ const t=pick(T.decor);
+      const sky=t==="cloud"||t==="angel"; decor.push({t,x:340+rnd(40),y:sky?30+rnd(70):132,c:pick(["#ff6a8a","#ffd319","#ffffff","#c98bff"])}); } }
+  for(const d of decor){ d.x-=v*dt*(d.t==="cloud"||d.t==="angel"?.45:.75); drawDecorItem(d,T); }
+  decor=decor.filter(d=>d.x>-40);
+  // ---- tracks + poles ----
+  for(const ry of [138,160]){ const off=(scroll*(ry===160?1:.85))%8; for(let k=-16;k<340;k+=8) px(T.far==="clouds"||T.far==="isles"||T.far==="rainbow"?"#b8a8d8":"#2a1a10",k-off,ry,5,3); px("#8a8aa0",-30,ry-1,380,1); px("#55556a",-30,ry+2,380,1); }
+  if(!(G&&G.boss)){ const poff=scroll%90; for(let k=-90;k<410;k+=90){ const pxx=k-poff; px("#1a0a2a",pxx,104,2,30); px("#1a0a2a",pxx-4,106,10,2); for(let w=0;w<88;w+=2) px("#2a1a3a",pxx+2+w,107+Math.round(Math.sin(w/88*Math.PI)*5),2,1); } }
+  // ---- monsters ----
+  if(G&&G.boss&&!G.over){ spawnT-=dt; if(spawnT<=0&&foes.length<9){ spawnT=Math.max(.45,1.7-1.25*G.idx/G.words.length); const t=pick(T.foes), F=FOE[t]; foes.push({t,x:330+rnd(30),y:F.fly?18+rnd(80):(116+rnd(8)),ph:Math.random()*6}); } }
+  for(const f of foes){ const F=FOE[f.t]; f.x-=dt*(v*.55+12); f.ph+=dt*4; const yy=f.y+(F.fly?Math.round(Math.sin(f.ph)*4):0);
+    const m=f.t==="bat"?(Math.floor(f.ph*2)%2?SPR.batA:SPR.batB):SPR[F.m]; x.globalAlpha=f.t==="ghost"?.75:1; spr(m,F.p,f.x,yy); x.globalAlpha=1; f.cy=yy+5; }
+  foes=foes.filter(f=>f.x>-30&&!f.dead);
+  // ---- speed lines ----
+  const want=Math.max(0,Math.floor((v-70)/5)+(G&&G.boss?G.zone*3:0)); while(lines.length<want) lines.push({x:320+rnd(80),y:rnd(175),l:10+rnd(30)}); if(lines.length>want) lines.length=want;
+  for(const L of lines){ L.x-=v*dt*3.2; if(L.x+L.l<0){L.x=320+rnd(40);L.y=rnd(175);} x.globalAlpha=.55; px(L.y<110?T.ac:"#fff",L.x,L.y,L.l,1); } x.globalAlpha=1;
+  // ---- trains ----
+  const myX=trainX();
+  if(G&&G.ghost){ const gx=myX+Math.max(-140,Math.min(220,(G.ghostIdx-G.idx)*26)); drawTrain(gx,116,true); }
+  drawTrain(myX,138,false);
+  if(Math.random()<.35+v/300) smoke.push({x:myX+24,y:136,r:2+rnd(2),vx:-v*.9-8,vy:-12-Math.random()*8,l:1});
+  for(const s of smoke){ s.x+=s.vx*dt; s.y+=s.vy*dt; s.r+=dt*4; s.l-=dt*.9; x.globalAlpha=Math.max(0,s.l*.8); px(s.l>.6?"#e8e0f0":"#8a7aa0",s.x-s.r,s.y-s.r,Math.ceil(s.r*2),Math.ceil(s.r*2)); }
+  smoke=smoke.filter(s=>s.l>0); x.globalAlpha=1;
+  // ---- lasers, rockets, sparkles, rings, pops ----
+  for(const L of lasers){ L.t-=dt; x.globalAlpha=Math.max(0,L.t/L.T); x.strokeStyle=L.c; x.lineWidth=L.w+2; x.beginPath(); x.moveTo(L.x1,L.y1); x.lineTo(L.x2,L.y2); x.stroke(); x.strokeStyle="#fff"; x.lineWidth=Math.max(1,L.w-1); x.stroke(); } x.globalAlpha=1;
+  lasers=lasers.filter(L=>L.t>0);
+  for(const r of rockets){ r.y+=r.vy*dt; r.vy+=40*dt; px("#fff",r.x,r.y,2,3); parts.push({x:r.x,y:r.y+3,vx:(Math.random()-.5)*10,vy:10,l:.5,c:r.c,s:1,g:0,d:2}); if(r.vy>-20||r.y<r.top){ r.done=1; firework(r.x,r.y,r.c); } }
+  rockets=rockets.filter(r=>!r.done);
+  for(const p of parts){ p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=(p.g||0)*dt; p.vx*=1-dt*(p.drag||0); p.l-=dt*(p.d||1.2); if(p.l<=0) continue; x.globalAlpha=Math.min(1,p.l*1.5);
+    if(p.s>=2){ px(p.c,p.x-1,p.y,3,1); px(p.c,p.x,p.y-1,1,3); if(p.l>.6) px("#fff",p.x,p.y,1,1); } else px(p.c,p.x,p.y,p.s||1,p.s||1); }
+  parts=parts.filter(p=>p.l>0); if(parts.length>900) parts.splice(0,parts.length-900); x.globalAlpha=1;
+  for(const r of rings){ r.r+=dt*r.v; r.l-=dt*2.2; x.globalAlpha=Math.max(0,r.l); x.strokeStyle=r.c; x.lineWidth=2; x.beginPath(); x.arc(r.x,r.y,r.r,0,7); x.stroke(); } rings=rings.filter(r=>r.l>0); x.globalAlpha=1;
+  x.font="8px 'Press Start 2P',monospace"; x.textAlign="center";
+  for(const p of pops){ p.y-=dt*24; p.l-=dt*1.1; x.globalAlpha=Math.max(0,Math.min(1,p.l*2)); x.fillStyle="#000"; x.fillText(p.t,p.x+1,p.y+1); x.fillStyle=p.c; x.fillText(p.t,p.x,p.y); } pops=pops.filter(p=>p.l>0); x.globalAlpha=1;
+  if(flashT>0){ x.globalAlpha=Math.min(1,flashT)*.4; px(flashC,-30,-30,380,240); flashT-=dt*3; x.globalAlpha=1; }
+  // ---- blit: tilt up to heaven, down to hell ----
+  const want2=G&&G.boss?(G.route==="heaven"?-.045:.045):0; tilt+=(want2-tilt)*Math.min(1,dt*2);
+  out.setTransform(1,0,0,1,0,0); out.imageSmoothingEnabled=false; out.fillStyle="#000"; out.fillRect(0,0,320,180);
+  let sx=0,sy=0; if(shake>0){ sx=Math.round((Math.random()-.5)*shake); sy=Math.round((Math.random()-.5)*shake); shake=Math.max(0,shake-dt*20); }
+  out.translate(160+sx,90+sy); out.rotate(tilt); const z=1+Math.abs(tilt)*2.2; out.scale(z,z); out.drawImage(buf,-160,-90); out.setTransform(1,0,0,1,0,0);
+}
+// ---- effects ----
+const RAINBOW=["#ff2a6d","#ff9e1f","#ffd319","#2bd97c","#05d9e8","#c98bff","#ffffff"];
+function sparkle(n,big){ const mx=trainX(); for(let i=0;i<n;i++){ const a=-Math.PI*(.15+Math.random()*.85), s=40+Math.random()*(big?150:100);
+    parts.push({x:mx+rnd(36)-6,y:140+rnd(10),vx:Math.cos(a)*s-v*.4,vy:Math.sin(a)*s,l:1+Math.random()*.6,c:pick(RAINBOW),s:Math.random()<.6?2:1,g:90,drag:.6,d:.9}); }
+  rings.push({x:mx+16,y:146,r:4,v:big?160:110,l:1,c:pick(RAINBOW)}); }
+function brakeSparks(){ const mx=trainX(); for(let i=0;i<22;i++) parts.push({x:mx-60+rnd(90),y:160,vx:-60-Math.random()*120,vy:-30-Math.random()*70,l:1,c:i%2?"#ff9e1f":"#ffd319",s:1,g:220,d:2}); }
+function firework(fx,fy,c){ SFX.pop(); const cols=[c,pick(RAINBOW),"#ffffff"]; for(let i=0;i<46;i++){ const a=Math.PI*2*i/46, s=35+Math.random()*40; parts.push({x:fx,y:fy,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:1.4,c:cols[i%3],s:i%4?1:2,g:28,drag:1.2,d:.8}); } rings.push({x:fx,y:fy,r:2,v:90,l:.8,c}); }
+function launch(n){ const mx=trainX(); SFX.rocket(); for(let i=0;i<n;i++) rockets.push({x:mx+20+rnd(30)-i*20,y:132,vy:-150-rnd(60),top:20+rnd(50),c:pick(RAINBOW)}); }
+function explode(f){ const F=FOE[f.t]; f.dead=1; SFX.boom(); shake=Math.max(shake,3);
+  for(let i=0;i<34;i++){ const a=Math.random()*Math.PI*2, s=30+Math.random()*110; parts.push({x:f.x+5,y:f.cy,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:1.1,c:pick(F.c),s:i%3?1:2,g:60,drag:1,d:1}); }
+  rings.push({x:f.x+5,y:f.cy,r:2,v:140,l:.9,c:F.c[0]}); G.score+=50*mult(); if(pops.length<8) pops.push({x:f.x+5,y:f.cy-6,t:"+"+(50*mult()),c:"#ff9e1f",l:.8}); }
+function fireLasers(){
+  const T=theme(), mx=trainX(), n=G.lasers, from={x:mx+17,y:141};
+  const tgt=foes.filter(f=>!f.dead&&f.x>mx-10&&f.x<318).sort((a,b)=>a.x-b.x).slice(0,n>=9?99:n);
+  SFX.laser();
+  if(!tgt.length){ lasers.push({x1:from.x,y1:from.y,x2:330,y2:from.y-30+rnd(40),t:.18,T:.18,c:T.ac,w:2}); return; }
+  for(const f of tgt){ lasers.push({x1:from.x,y1:from.y,x2:f.x+5,y2:f.cy,t:.2,T:.2,c:n>=9?"#ffffff":T.ac,w:n>=9?4:2}); explode(f); }
+}
+function mult(){ return G?(G.boss?1+Math.min(7,Math.floor(G.streak/5)):1+tier()):1; }
+
+// ================= game =================
+let G=null;
+const pad=$("pad"), ov=$("ov");
+function hud(){
+  if(!G) return;
+  $("hStage").textContent=C.n+"과 · "+(G.boss?(G.route==="heaven"?"FINAL ☁ ":"FINAL 🔥 ")+ZONES[G.route][G.zone].n:"STAGE "+(G.s+1)+"/"+C.stages.length);
+  $("hStop").textContent=(G.boss?"WORD ":"STOP ")+G.idx+"/"+G.words.length;
+  const H=G.hearts; $("hLamp").innerHTML="♥".repeat(H-G.miss)+"<i>"+"♥".repeat(G.miss)+"</i>";
+  $("hStreak").textContent=G.streak>=2?"STREAK "+G.streak+" ×"+mult():"";
+  $("hScore").textContent=G.score.toLocaleString("en");
+  const n=G.words.length; let h='<div class="rail"></div>';
+  if(G.boss){ for(let z=1;z<=ZONES_N;z++) h+=`<div class="stop${G.idx>=Math.min(n,z*G.zlen)?" done":""}${z===ZONES_N?" end":""}" style="left:calc(24px + (100% - 48px)*${Math.min(n,z*G.zlen)/n})"></div>`; }
+  else for(let i=1;i<=n;i++) h+=`<div class="stop${i<=G.idx?" done":""}${i===n?" end":""}" style="left:calc(24px + (100% - 48px)*${i/n})"></div>`;
+  h+=`<div class="me" style="left:calc(24px + (100% - 48px)*${G.idx/n})">🚂</div>`;
+  if(G.ghost) h+=`<div class="gh" style="left:calc(24px + (100% - 48px)*${G.ghostIdx/n})">🚂</div>`;
+  $("prog").innerHTML=h;
+}
+function clearFx(){ foes=[]; lasers=[]; rockets=[]; decor=[]; parts=[]; rings=[]; pops=[]; }
+function lobby(){
+  seqStop(); G=null; layers=0; vTarget=30; clearFx();
+  const sv=S(), cur=Math.min(sv.open,C.stages.length)-1, fo=finalOpen();
+  const bh=sv.score.heaven||0, bl=sv.score.hell||0;
+  const chStars=c=>{ const s=SAVE.ch[c.n]; return s?Object.values(s.stars).reduce((a,b)=>a+b,0):0; };
+  let grid="", lastSec="";
+  C.stages.forEach((st,i)=>{ if(st.sec!==lastSec){ grid+=(lastSec?"</div>":"")+`<div class="secrow"><span class="secl kr">${esc(st.sec)}</span>`; lastSec=st.sec; }
+    const s=sv.stars[i]||0; grid+=`<button class="stg${i>=sv.open?" lock":""}${i===cur?" cur":""}" data-s="${i}">${i+1}<small>${"★".repeat(s)}${"☆".repeat(3-s)}</small></button>`; });
+  ov.hidden=false;
+  ov.innerHTML=`<div><div class="title">WORD <span>EXPRESS</span></div>
+    <div class="langsel">${LANGS.map(l=>`<button class="lgb${l[0]===LANG?" on":""}" data-l="${l[0]}">${l[1]}</button>`).join("")}</div>
+    <div class="chsel">${CHAPTERS.map(c=>`<button class="chb${c===C?" on":""}" data-c="${c.n}"><b class="kr">${c.n}과</b><small>★${chStars(c)}/${c.stages.length*3}</small></button>`).join("")}</div>
+    <p class="kr" style="font-weight:700">${C.n}과 · ${esc(C.theme)} · ${C.words.length} words · ${C.stages.length} stages</p>
+    <div class="stagesel">${grid}</div><div class="secrow"><span class="secl kr">FINAL</span><button class="stg boss${fo?"":" lock"}" data-s="boss">FINAL<small>RUN</small></button></div></div>
+    <button class="btn" id="go">▶ DEPART · STAGE ${cur+1}</button>
+    <p style="font-size:14px">${fo?"FINAL RUN open: all "+C.words.length+" words in one go":"Clear every stage of "+C.n+"과 (1★ each) to open its FINAL RUN"}${bh||bl?` · best ☁ ${bh.toLocaleString("en")} · 🔥 ${bl.toLocaleString("en")}`:""}</p></div>`;
+  ov.querySelectorAll(".stg").forEach(b=>b.onclick=()=>b.dataset.s==="boss"?bossIntro():stageIntro(+b.dataset.s));
+  ov.querySelectorAll(".lgb").forEach(b=>b.onclick=()=>{ LANG=b.dataset.l; try{localStorage.setItem("k6_lang",LANG);}catch(e){} lobby(); });
+  ov.querySelectorAll(".chb").forEach(b=>b.onclick=()=>{ C=CHAPTERS.find(c=>c.n===+b.dataset.c); SAVE.cur=C.n; save(); lobby(); });
+  $("go").onclick=()=>stageIntro(cur);
+  $("word").innerHTML=""; pad.innerHTML=""; $("prog").innerHTML=""; $("hStage").textContent="WORD EXPRESS"; $("hStop").textContent=""; $("hLamp").textContent=""; $("hStreak").textContent=""; $("hScore").textContent="";
+}
+function bossIntro(){
+  ac(); ov.hidden=false;
+  ov.innerHTML=`<div><h2>FINAL RUN · ${C.n}과</h2><p>All ${C.words.length} words of ${C.n}과, same order, no stations. ${bossHearts()} hearts for the whole ride.</p>
+    <p>Lasers come online early and grow stronger as you go. Pick your line:</p>
+    <button class="btn route heaven" id="go">☁ HEAVEN LINE</button><button class="btn route hell" id="hl">🔥 HELL LINE</button><br><button class="btn alt" id="lb">MENU</button></div>`;
+  $("go").onclick=()=>run("boss","heaven"); $("hl").onclick=()=>run("boss","hell"); $("lb").onclick=lobby;
+}
+function bossHearts(){ return Math.max(5,Math.round(C.words.length/20)); }
+function stageName(s){ const st=C.stages[s]; return `<p class="kr" style="font-weight:700;color:var(--cyan)">${C.n}과 · ${esc(st.sec)}${st.of>1?" · "+st.part+"/"+st.of:""}</p>`; }
+function stageIntro(s){
+  ac();
+  if(!S().seen[s]){ board(s,true); return; }
+  ov.hidden=false;
+  const b=S().best[s];
+  ov.innerHTML=`<div><h2>STAGE ${s+1}</h2>${stageName(s)}<p>${C.stages[s].words.length} stops${b?` · your ghost: ${(b.t/1000).toFixed(1)}s`:""}</p>
+    <button class="btn" id="go">▶ ALL ABOARD</button><button class="btn alt" id="bd">BOARD</button><button class="btn alt" id="lb">MENU</button></div>`;
+  $("go").onclick=()=>run(s); $("bd").onclick=()=>board(s,false); $("lb").onclick=lobby;
+}
+function board(s,first){
+  ov.hidden=false;
+  ov.innerHTML=`<div style="width:100%"><h2>${first?"NEW LINE · ":""}STAGE ${s+1} BOARD</h2>${stageName(s)}
+    <div class="board">${C.stages[s].words.map((w,i)=>`<div class="row"><span class="n">${String(i+1).padStart(2,"0")}</span><span class="k">${esc(w.kr)}</span><span class="e" lang="${langTag()}">${esc(mean(w))}</span></div>`).join("")}</div>
+    <button class="btn" id="go">▶ ALL ABOARD</button></div>`;
+  $("go").onclick=()=>{ S().seen[s]=1; save(); run(s); };
+}
+function run(s,route){
+  ov.hidden=true; clearFx();
+  const boss=s==="boss", key=boss?"boss_"+route:s, b=S().best[key], words=boss?C.words:C.stages[s].words, n=words.length;
+  G={s,boss,route,key,words,hearts:boss?bossHearts():3,zlen:Math.ceil(n/ZONES_N),
+     laserAt:[[Math.round(n*.13),1,"LASERS ONLINE!"],[Math.round(n*.38),2,"TWIN LASERS!"],[Math.round(n*.64),3,"TRIPLE LASERS!"],[Math.round(n*.83),9,"MEGA BEAM!!"]],idx:0,miss:0,streak:0,maxStreak:0,score:0,zone:0,lasers:0,
+     t0:performance.now(),marks:[],ghost:b||null,ghostIdx:0,lock:false,must:-1,over:false};
+  v=30; vTarget=34; layers=0; spawnT=1; seqStart(); ask(); hud();
+  if(boss){ banner(ZONES[route][0].n); SFX.zone(); }
+}
+function ask(){
+  const w=G.words[G.idx]; G.opts=options(w); G.lock=false; G.must=-1;
+  $("word").innerHTML=wordHtml(w);
+  const el=$("word"); el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop");
+  pad.lang=langTag(); pad.innerHTML=G.opts.map((o,i)=>`<button class="ans" data-k="${i+1}" data-i="${i}">${esc(mean(o))}</button>`).join("");
+}
+function banner(t,cls){ const d=document.createElement("div"); d.className="banner"+(cls?" "+cls:""); d.textContent=t; $("screen").appendChild(d); setTimeout(()=>d.remove(),1100); }
+function answer(i){
+  if(!G||G.over) return;
+  const w=G.words[G.idx], btns=pad.querySelectorAll(".ans");
+  if(G.must>=0){ if(i===G.must) next(); return; }
+  if(G.lock) return;
+  if(G.opts[i]===w){
+    G.streak++; G.maxStreak=Math.max(G.maxStreak,G.streak);
+    const before=tier(), m=mult(); G.score+=100*m;
+    vTarget=34+Math.min(14,G.streak)*9+(G.boss?G.zone*6:0); v+=30; flashT=.45; flashC="#ffffff";
+    sparkle(26+Math.min(40,G.streak*3),G.streak>=5);
+    pops=pops.filter(p=>!p.sc); pops.push({x:trainX()+16,y:126,t:"+"+(100*m)+(m>1?" ×"+m:""),c:m>1?"#ffd319":"#ffffff",l:1,sc:1});
+    layers=Math.min(4,Math.max(Math.floor(G.streak/3),G.boss?[0,1,1,2,3,3][G.zone]:0)); SFX.good(G.streak);
+    if(G.boss&&G.lasers>0) fireLasers();
+    if(G.streak%5===0){ launch(G.boss?3:1); }
+    else if(G.boss&&G.idx>=G.words.length/2) launch(1);
+    if(tier()>before||(G.boss&&G.streak%10===0)){ banner(G.boss?["","BOOST!","HYPER!","WARP!!"][tier()]||("×"+mult()+" COMBO!"):["","BOOST!","HYPER!","WARP!!"][tier()]); SFX.tier(); shake=4; sparkle(40,true); }
+    btns[i].classList.add("good"); next();
+  } else {
+    G.miss++; G.streak=0; layers=G.boss?[0,1,1,2,3,3][G.zone]:0; v*=.35; vTarget=30; shake=6; brakeSparks(); SFX.bad(); flashT=.5; flashC="#ff2a2a";
+    G.opts.forEach((o,j)=>{ if(o===w){ btns[j].classList.add("good","must"); G.must=j; } else btns[j].classList.add(j===i?"bad":"dead"); });
+    G.lock=true; hud();
+  }
+}
+function next(){
+  G.idx++; G.marks.push(performance.now()-G.t0);
+  if(G.miss>=G.hearts){ outOfSteam(); return; }
+  if(G.boss){
+    const z=Math.min(ZONES_N-1,Math.floor(G.idx/G.zlen));
+    if(z!==G.zone&&G.idx<G.words.length){ G.zone=z; banner(ZONES[G.route][z].n,"zone"); SFX.zone(); flashT=1; flashC=ZONES[G.route][z].ac; launch(3); }
+    for(const [at,lv,name] of G.laserAt) if(G.idx===at){ G.lasers=lv; setTimeout(()=>{ if(G&&!G.over){ banner(name); SFX.tier(); } },G.zone*G.zlen===G.idx?900:0); }
+  }
+  hud();
+  if(G.idx>=G.words.length){ arrive(); return; }
+  ask();
+}
+function outOfSteam(){
+  G.over=true; seqStop(); vTarget=0; hud();
+  ov.hidden=false;
+  ov.innerHTML=G.boss?`<div><h2>DERAILED</h2><p>${G.hearts} slips on the final run, in ${esc(ZONES[G.route][G.zone].n)}.</p><p>You reached word ${G.idx} of ${G.words.length} · score ${G.score.toLocaleString("en")}</p>
+    <button class="btn" id="go">↻ RIDE AGAIN</button><button class="btn alt" id="lb">MENU</button></div>`
+  :`<div><h2>OUT OF STEAM</h2><p>3 slips on stage ${G.s+1}. Your earlier stages are safe.</p><p>You reached stop ${G.idx} of ${G.words.length}.</p>
+    <button class="btn" id="go">↻ RETRY STAGE</button><button class="btn alt" id="bd">BOARD</button><button class="btn alt" id="lb">MENU</button></div>`;
+  $("go").onclick=()=>G.boss?run("boss",G.route):run(G.s); $("lb").onclick=lobby; if($("bd")) $("bd").onclick=()=>board(G.s,false);
+}
+function arrive(){
+  G.over=true; seqStop(); vTarget=18; SFX.whistle(); launch(5);
+  const t=performance.now()-G.t0, sv=S(), old=sv.best[G.key];
+  const beat=old?t<old.t:t<G.words.length*2500;
+  const got=[true,G.miss===0,beat], stars=got.filter(Boolean).length;
+  if(!old||t<old.t) sv.best[G.key]={t,marks:G.marks};
+  if(G.boss){ sv.score[G.route]=Math.max(sv.score[G.route]||0,G.score); }
+  else { sv.stars[G.s]=Math.max(sv.stars[G.s]||0,stars); sv.open=Math.max(sv.open,Math.min(C.stages.length,G.s+2)); }
+  save();
+  const last=!G.boss&&G.s+1>=C.stages.length;
+  ov.hidden=false;
+  const title=G.boss?(G.route==="heaven"?"WELCOME TO HEAVEN":"YOU CONQUERED HELL"):last?C.n+"과 · END OF THE LINE!":"STATION "+(G.s+1)+" · ARRIVED";
+  ov.innerHTML=`<div><h2>${title}</h2>
+    <div class="stars">${got.map(g=>`<span class="${g?"on":"off"}">★</span>`).join("")}</div>
+    <p>${G.boss?"score "+G.score.toLocaleString("en")+" · ":""}${(t/1000).toFixed(1)}s ${old?(t<old.t?`· NEW RECORD (−${((old.t-t)/1000).toFixed(1)}s)`:`· ghost ${(old.t/1000).toFixed(1)}s`):""} · ${G.miss} slips · best streak ${G.maxStreak}</p>
+    <p style="font-size:14px">★ arrive &nbsp; ★ no slips &nbsp; ★ ${old?"beat your ghost":"under "+(G.words.length*2.5)+"s"}</p>
+    ${G.boss||last?(last?`<button class="btn" id="go">${finalOpen()?"▶ FINAL RUN":"MENU"}</button>`:""):`<button class="btn" id="go">▶ NEXT STAGE</button>`}<button class="btn alt" id="re">↻ ${G.boss?"RIDE AGAIN":"RETRY"}</button><button class="btn alt" id="lb">MENU</button></div>`;
+  if($("go")) $("go").onclick=()=>last?(finalOpen()?bossIntro():lobby()):stageIntro(G.s+1);
+  $("re").onclick=()=>G.boss?run("boss",G.route):run(G.s); $("lb").onclick=lobby;
+}
+pad.addEventListener("click",e=>{const b=e.target.closest(".ans"); if(b) answer(+b.dataset.i);});
+document.addEventListener("keydown",e=>{
+  const n=parseInt(e.key,10);
+  if(G&&!G.over&&ov.hidden&&n>=1&&n<=4){ answer(n-1); e.preventDefault(); return; }
+  if((e.key==="Enter"||e.key===" ")&&!ov.hidden){ const b=$("go"); if(b){ b.click(); e.preventDefault(); } }
+});
+let last=0;
+function loop(now){
+  const dt=Math.min(.05,(now-(last||now))/1000); last=now;
+  v+=(vTarget-v)*Math.min(1,dt*2.2);
+  if(G&&!G.over&&G.ghost){ const el=now-G.t0; let k=0; while(k<G.ghost.marks.length&&G.ghost.marks[k]<=el) k++; if(k!==G.ghostIdx){ G.ghostIdx=k; hud(); } }
+  if(G&&!G.over) $("hTime").textContent=((now-G.t0)/1000).toFixed(1)+"s";
+  $("hSpd").textContent=Math.round(v*1.6)+" KM/H";
+  render(dt);
+  requestAnimationFrame(loop);
+}
+lobby(); requestAnimationFrame(loop);
+}
+
+</script>
+</body>
+</html>
