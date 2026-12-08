@@ -6,17 +6,17 @@
 <title>Word Express</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@500;700&family=Noto+Sans+KR:wght@700;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Atkinson+Hyperlegible:wght@400;700&family=Noto+Sans+KR:wght@700;900&display=swap">
 <style>
 /* VOICE: 16-bit arcade cabinet, synthwave sunset — loud, fast, rewarding.
    IDEA: a night-express arcade machine; the word course is the railway line, stages are stations.
    PICTURE: a 320×180 pixel canvas scaled up crisp: parallax sunset, train, ghost train, smoke and speed lines.
-   COLOUR and TYPE: deep night #0d0221, magenta #ff2a6d, cyan #05d9e8, sun gold #ffd319; Press Start 2P for labels, Pixelify Sans for answers, Noto Sans KR 900 for Korean.
+   COLOUR and TYPE: deep night #0d0221, magenta #ff2a6d, cyan #05d9e8, sun gold #ffd319; Press Start 2P for labels, Atkinson Hyperlegible for answers (Pixelify was hard to read: its fi ligature looked like "A"), Noto Sans KR 900 for Korean.
    LAYOUT: HUD strip, CRT screen with the word over it, four fixed answer slots. Single dark theme on purpose. */
 :root{color-scheme:dark;--bg:#0d0221;--bez:#1a0b38;--ink:#f6ecff;--dim:#a98fd8;--mag:#ff2a6d;--cyan:#05d9e8;--gold:#ffd319;--org:#ff9e1f;--ok:#2bd97c;--line:#3d1f73}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
-body{font:16px/1.4 "Pixelify Sans",system-ui,sans-serif;padding:14px max(3vw,10px) 24px;overflow-x:clip;
+body{font:16px/1.4 "Atkinson Hyperlegible",system-ui,sans-serif;padding:14px max(3vw,10px) 24px;overflow-x:clip;
   background:radial-gradient(ellipse at 50% -20%,#3a0f5e 0%,#0d0221 60%)}
 .px{font-family:"Press Start 2P",monospace}
 .kr{font-family:"Noto Sans KR",sans-serif;font-weight:900}
@@ -51,7 +51,7 @@ body{font:16px/1.4 "Pixelify Sans",system-ui,sans-serif;padding:14px max(3vw,10p
 .banner{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);z-index:6;font:clamp(14px,3vw,26px) "Press Start 2P";color:var(--gold);text-shadow:3px 3px 0 var(--mag),-2px -2px 0 #000;white-space:nowrap;pointer-events:none;animation:ban 1s steps(8) forwards}
 @keyframes ban{0%{opacity:0;transform:translate(-50%,-50%) scale(2.2)}20%{opacity:1;transform:translate(-50%,-50%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-80%)}}
 .pad{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px;background:#07011a}
-.ans{position:relative;font:700 clamp(16px,2.3vw,20px)/1.2 "Pixelify Sans",sans-serif;color:var(--ink);background:#22104a;border:0;box-shadow:inset 0 0 0 3px #5b3a9e,0 5px 0 #000;padding:14px 12px 14px 46px;text-align:left;cursor:pointer;min-height:60px;border-radius:2px}
+.ans{position:relative;font-variant-ligatures:none;font:700 clamp(16px,2.3vw,20px)/1.2 "Atkinson Hyperlegible",sans-serif;color:var(--ink);background:#22104a;border:0;box-shadow:inset 0 0 0 3px #5b3a9e,0 5px 0 #000;padding:14px 12px 14px 46px;text-align:left;cursor:pointer;min-height:60px;border-radius:2px}
 .ans::before{content:attr(data-k);position:absolute;left:10px;top:50%;transform:translateY(-50%);width:24px;height:24px;background:#000;color:var(--gold);font:10px/24px "Press Start 2P";text-align:center}
 .ans:active{transform:translateY(3px);box-shadow:inset 0 0 0 3px #5b3a9e,0 2px 0 #000}
 .ans.good{background:#0f5a3a;box-shadow:inset 0 0 0 3px var(--ok),0 5px 0 #000}
@@ -85,11 +85,11 @@ body{font:16px/1.4 "Pixelify Sans",system-ui,sans-serif;padding:14px max(3vw,10p
 .btn.route.heaven{background:#fff4c0;color:#3a2a6a;box-shadow:0 5px 0 #b8a060}
 .btn.route.hell{background:#d8281e;color:#fff;box-shadow:0 5px 0 #5a0a0a}
 .banner.zone{color:#fff;font-size:clamp(12px,2.6vw,22px);text-shadow:3px 3px 0 #000,0 0 12px var(--gold)}
-.ans:lang(ja),.board .e:lang(ja){font-family:"Pixelify Sans","Yu Gothic UI","Yu Gothic","Meiryo","Hiragino Sans","Noto Sans JP",sans-serif}
-.ans:lang(zh-Hant),.board .e:lang(zh-Hant){font-family:"Pixelify Sans","Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif}
-.ans:lang(zh-Hans),.board .e:lang(zh-Hans){font-family:"Pixelify Sans","Microsoft YaHei","PingFang SC","Noto Sans SC",sans-serif}
+.ans:lang(ja),.board .e:lang(ja){font-family:"Atkinson Hyperlegible","Yu Gothic UI","Yu Gothic","Meiryo","Hiragino Sans","Noto Sans JP",sans-serif}
+.ans:lang(zh-Hant),.board .e:lang(zh-Hant){font-family:"Atkinson Hyperlegible","Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif}
+.ans:lang(zh-Hans),.board .e:lang(zh-Hans){font-family:"Atkinson Hyperlegible","Microsoft YaHei","PingFang SC","Noto Sans SC",sans-serif}
 .langsel{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0 0}
-.lgb{font:700 15px "Pixelify Sans","Microsoft JhengHei","Yu Gothic UI",sans-serif;background:#120630;color:var(--dim);border:0;box-shadow:inset 0 0 0 2px #3d1f73;padding:6px 12px;cursor:pointer;min-height:36px}
+.lgb{font:700 15px "Atkinson Hyperlegible","Microsoft JhengHei","Yu Gothic UI",sans-serif;background:#120630;color:var(--dim);border:0;box-shadow:inset 0 0 0 2px #3d1f73;padding:6px 12px;cursor:pointer;min-height:36px}
 .lgb.on{color:var(--ink);box-shadow:inset 0 0 0 2px var(--cyan)}
 .foot a{color:var(--cyan)}
 .foot{max-width:900px;margin:10px auto 0;font:9px/2 "Press Start 2P";color:var(--dim);text-align:center}
