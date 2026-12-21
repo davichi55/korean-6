@@ -98,25 +98,29 @@
   .by{font-size:13px;color:var(--dim);margin:-4px 0 8px}
   .pop .hj{color:var(--gold);margin-right:8px;font-size:15px}
   .pop .st{color:var(--gold);margin-right:4px}
-  /* blue marker = where the answer to a book question is */
-  .bm{color:inherit;background:rgba(64,150,255,.36);border-radius:3px;padding:2px 0;-webkit-box-decoration-break:clone;box-decoration-break:clone}
-  .bt{font-size:11px;font-weight:700;color:#8fbcff;margin:0 3px 0 2px;line-height:0;white-space:nowrap}
-  .bm.flash{animation:bmf 1.4s ease-out}
-  @keyframes bmf{0%,60%{background:rgba(64,150,255,.85)}100%{background:rgba(64,150,255,.36)}}
-  .noans .bm{background:none} .noans .bt,.noans .ba,.noans .bw{display:none}
-  .noans .bq li.ok{color:inherit;font-weight:400}
-  .bkh{display:flex;align-items:center;gap:10px;margin-bottom:4px}
-  .bkh .bl{flex:1;margin:0}
-  .bkh button{background:#1b2c52;border:1px solid #4d8dff;border-radius:999px;padding:5px 12px;font-size:13px;color:#cfe1ff}
+  /* book questions: one at a time. Pick a question -> only ITS answer gets the blue marker, and a card at the bottom shows the question + answer */
+  .bm{color:inherit;background:none;border-radius:3px;padding:2px 0;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+  .bm.on{background:rgba(64,150,255,.45)}
+  .bm.on.flash{animation:bmf 1.4s ease-out}
+  @keyframes bmf{0%,55%{background:rgba(64,150,255,.95)}100%{background:rgba(64,150,255,.45)}}
   .bnote{font-size:12px;color:var(--dim);line-height:1.5;margin-bottom:6px}
   .bq{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:10px 0;font-size:16px;line-height:1.6}
-  .bq .bh{display:inline-block;font-size:12px;font-weight:700;color:#8fbcff;border:1px solid rgba(64,150,255,.6);border-radius:999px;padding:0 8px;margin-right:6px}
-  .bq ol{margin:4px 0 0;padding:0;list-style:none}
-  .bq li{padding:1px 0 1px 4px;color:#c9d4ee}
-  .bq li.ok{color:#8fbcff;font-weight:700}
+  .bh{display:inline-block;font-size:12px;font-weight:700;color:#8fbcff;border:1px solid rgba(64,150,255,.6);border-radius:999px;padding:0 8px;margin-right:6px}
+  .bq ol,.qcard ol{margin:4px 0 0;padding:0;list-style:none}
+  .bq li,.qcard li{padding:1px 0 1px 4px;color:#c9d4ee}
+  .bq li.ok,.qcard li.ok{color:#8fbcff;font-weight:700}
   .ba{margin-top:4px;color:#8fbcff}
-  .ba b{background:rgba(64,150,255,.36);border-radius:3px;padding:0 5px;color:var(--txt)}
+  .ba b{background:rgba(64,150,255,.45);border-radius:3px;padding:0 5px;color:var(--txt)}
   .bw{font-size:13px;color:var(--dim);line-height:1.5}
+  .bq .where{font-size:12px;color:#8fbcff}
+  .qcard{position:fixed;left:0;right:0;bottom:0;z-index:15;background:#16233f;border-top:2px solid #4d8dff;box-shadow:0 -10px 30px rgba(0,0,0,.5);padding:10px 16px calc(12px + env(safe-area-inset-bottom));max-height:48vh;overflow-y:auto}
+  .qcard .in{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:4px;font-size:16px;line-height:1.55}
+  .qcard .hd{display:flex;align-items:center;gap:8px}
+  .qcard .hd .n{flex:1;font-size:12px;color:var(--dim)}
+  .qcard .hd button{background:var(--bg2);border:1px solid var(--line);border-radius:10px;min-width:40px;height:36px;font-size:15px}
+  .qcard .spot{align-self:flex-start;margin-top:4px;background:#1b2c52;border:1px solid #4d8dff;border-radius:999px;padding:4px 12px;font-size:13px;color:#cfe1ff}
+  .qon #read{padding-bottom:56vh}
+  .qon .pop{bottom:auto;top:calc(64px + env(safe-area-inset-top))}
   .src{font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:1px 7px;margin-left:6px}
 </style>
 </head>
@@ -142,6 +146,7 @@
 <div class="wrap hidden" id="end"></div>
 <div class="bar hidden" id="bar"><div class="in" id="barin"></div></div>
 <div class="pop hidden" id="pop"></div>
+<div class="qcard hidden" id="qcard"></div>
 
 <script>
 const DATA = {"langs":["en","zh","zht","ja"],"chapters":[{"n":1,"theme":"인물"},{"n":2,"theme":"음식"},{"n":3,"theme":"리더십"},{"n":4,"theme":"법"},{"n":5,"theme":"주택"},{"n":6,"theme":"인구"},{"n":7,"theme":"교육"},{"n":8,"theme":"경영"}],"readings":[{"id":"3-1","ch":3,"sec":"읽기 I","kind":"칼럼","page":"57–58","title":"세종의 리더십","by":"신봉승 (극작가)","book":[{"h":"가1","q":"이 글을 통해 글쓴이가 하고 싶어 하는 말은 무엇입니까?","c":["세종대왕의 리더십은 훌륭한 신하들 덕분이다.","세종대왕은 당대에 가장 존경 받는 학자들을 잘 거느렸다.","세종대왕처럼 한 권의 책을 여러 번 읽어야 한다.","세종대왕의 소통의 리더십은 독서에서 비롯되었다."],"a":3,"ans":"④","why":"The column ends on how Sejong learned this leadership: an enormous amount of reading, put into practice. ①–③ are details or not what the writer argues."},{"h":"가2-①","q":"글쓴이 생각에 소통은 상대방의 의견을 잘 경청하는 것이다.","ans":"X","ko":"경청만 하는 것이 아니라 상대의 요구 사항을 실행으로 옮겨 주어야 한다.","why":"Not simply listening: you must also carry out what the other person asks."},{"h":"가2-②","q":"세종은 경연을 통해 신하들의 잘못을 지적했다.","ans":"X","ko":"신하들에게 왕의 잘못을 마음껏 말해 달라고 당부했다.","why":"The other way round: he asked the ministers to speak freely about the king's faults."},{"h":"가2-③","q":"집현전은 조선의 문화를 발전시키는 데에 큰 기여를 했다.","ans":"O","why":"The Jiphyeonjeon played the central role in setting policy and making culture flourish."},{"h":"가2-④","q":"세종은 책의 가르침을 실천했다.","ans":"O","why":"He practised the teachings in books without straying from them."},{"h":"가3-①","q":"ㄱ______ : 귀를 기울여 듣다","ans":"경청하다","why":"to listen closely (傾聽: lean toward + listen)."},{"h":"가3-②","q":"ㅇ______ : 어떤 사업이나 연구를 통해 쌓은 좋은 결과","ans":"업적","why":"achievement (業績)."},{"h":"가3-③","q":"ㄱ______ : 행동이 점잖고 착하며 덕과 학식이 높은 사람","ans":"군자","why":"a true gentleman, the Confucian ideal person (君子)."},{"h":"나1","q":"글쓴이는 어떤 특강을 했습니까?","ans":"'소통의 리더십' 특강","ko":"공무원을 대상으로 '소통의 리더십'이라는 주제로 특강을 했다.","why":"A special lecture for civil servants on 'the leadership of communication'."},{"h":"나2","q":"글쓴이가 생각하는 '소통'이란 어떤 것입니까?","ans":"경청 + 실행","ko":"소통이란 단순히 상대의 의견을 경청하는 것이 아니라, 상대의 요구 사항을 완벽하게 실행으로 옮겨 주는 것이다.","why":"Communication = listening AND fully putting what the other person asks into action."},{"h":"나3","q":"세종이 보여준 실천적 리더십을 세 가지 예로 설명해 보십시오.","ans":"경연 · 인재 등용 · 지식 경영","ko":"경연을 자주 열어 소수의 의견도 끝까지 경청했고, 자신을 반대했던 황희를 과감히 기용해 충성스러운 신하로 만들었으며, 집현전 학자들의 연구를 정책에 적극적으로 반영했다.","why":"Three examples: the debates (gyeongyeon), the bold appointment of Hwang Hui, and using the Jiphyeonjeon scholars' research in policy."},{"h":"나4","q":"조선 시대의 집현전에 대해 설명해 보십시오.","ans":"학문 연구 기관 (당시의 싱크탱크)","ko":"집현전은 궁중에 설치한 학문 연구 기관으로, 세종 때 국가 정책을 수립하고 문화를 꽃피우는 데 중심 역할을 한 당시의 싱크탱크였다.","why":"A royal research institute; under Sejong it was the think tank behind policy and culture."},{"h":"나5","q":"세종의 독서 습관은 어땠습니까?","ans":"같은 책을 여러 번 읽고 실천함","ko":"책을 묶은 가죽 끈이 닳아서 끊어질 정도로 같은 책을 여러 번 읽었고, 책 속의 가르침을 그대로 실천했다.","why":"He read the same book so many times that the leather cords wore through, and he acted on what he read."},{"h":"읽기+","q":"윗글의 제목을 완성해 보십시오. 세종의 리더십: □□의 리더십, □ 속의 가르침","ans":"소통의 리더십, 책 속의 가르침","why":"The two halves of the column: leadership of communication, and practising the teachings in books."},{"h":"다1","q":"세종의 리더십에서 여러분이 가장 높이 평가하는 부분은 무엇입니까?","ans":"예시","ko":"저는 자신을 반대했던 황희를 과감히 기용한 점을 가장 높이 평가합니다. 자기와 생각이 다른 사람의 말도 끝까지 듣고 인재로 쓰는 것은 쉽지 않은 일이기 때문입니다.","why":"Example: I rate most highly that he boldly appointed Hwang Hui, who had opposed him. Listening to people who disagree with you and still using their talent is not easy."},{"h":"다2","q":"글쓴이는 〈논어〉의 한 문장을 마음에 간직하고 그 가르침을 생활 속에서 실천한다고 했습니다. 여러분이 마음에 간직하고 있는 명구는 무엇입니까?","ans":"예시","ko":"제가 마음에 간직하고 있는 명구는 '천 리 길도 한 걸음부터'입니다. 한국어 공부처럼 큰 목표도 매일 조금씩 하다 보면 이룰 수 있다고 믿기 때문입니다.","why":"Example: the line I keep in my heart is 'Even a thousand-ri journey starts with one step.' I believe even a big goal like learning Korean can be reached a little every day."}],"bookPage":"59","bookNote":"가 읽은 내용을 확인하십시오 · 나 읽은 내용에 대해 묻고 대답하십시오 · 다 함께 이야기해 보십시오. 나의 답은 본문에 맞춘 모범 답안, 다의 답은 예시예요.","blocks":[{"label":"부제 · 빈칸 채우기","s":[{"k":"□□의 리더십, □ 속의 가르침","e":"The leadership of ___, the teachings found in ___. (The book leaves these blank for you to fill in after reading.)","kw":[[4,7,27]]}]},{"label":"","s":[{"k":"얼마 전, 공무원을 대상으로 '소통의 리더십'이라는 주제로 특강을 하게 되었다.","e":"Not long ago, I came to give a special lecture for civil servants on the topic of 'the leadership of communication'.","kw":[[9,15,34],[21,24,27]],"hl":[[6,15,[8]],[17,24,[8,13]]]},{"k":"소통이란 단순히 상대의 의견을 경청하는 것이 아니라 상대의 요구 사항을 완벽하게 실행으로 옮겨 주어야 비로소 소임을 다하는 것임을 강조하였다.","e":"I stressed that communication is not simply listening closely to the other person's opinion: only when you fully put what they ask for into action have you done your duty.","g":"은/는 -는 것이 아니라 -는 것이다","kw":[[17,20,0],[45,52,1],[57,60,30],[61,67,2]],"hl":[[17,21,[5]],[29,70,[1,9]]]},{"k":"그리고 그러한 '실천적 리더십'으로 좋은 정치를 한 지도자가 세종대왕임을 〈조선왕조실록〉의 여러 기록을 근거로 제시하였다.","e":"And, using several records in the Annals of the Joseon Dynasty as evidence, I showed that the leader who governed well with that kind of 'leadership in practice' was King Sejong the Great.","kw":[[13,16,27],[58,60,3]]}]},{"label":"","s":[{"k":"세종이 22세의 젊은 나이로 임금의 자리에 오른 뒤 맨 처음 한 말은 \"의논하자.\"였다.","e":"After Sejong came to the throne at the young age of 22, the very first thing he said was, \"Let us discuss it.\"","kw":[[16,26,31]]},{"k":"그는 소통의 능력으로써 리더십을 발휘했다.","e":"He exercised leadership through his ability to communicate.","kw":[[13,20,28]]},{"k":"신하들과의 토론장인 '경연'을 매달 여러 차례 열었고, 토론에서는 왕의 잘못을 마음껏 말해 달라고 당부했다.","e":"He held the 'gyeongyeon', a forum for debate with his ministers, several times every month, and in those debates he urged them to speak freely about the king's faults.","kw":[[0,2,11],[55,57,4]],"hl":[[37,59,[2]]]},{"k":"또 토론이 시작되면 소수의 의견도 끝까지 경청했고, 좋은 의견이 나오면 힘을 실어주는 '좋은 사회자' 역할도 했다.","e":"Also, once a debate began he listened to minority opinions to the end, and when a good opinion came up he played the 'good moderator' who gave it his backing.","kw":[[23,25,0],[40,46,5]],"hl":[[11,27,[10]]]}]},{"label":"","s":[{"k":"그의 소통의 리더십은 과감한 인재 등용에서도 나타난다.","e":"His leadership of communication also shows in his bold appointment of talented people.","kw":[[7,10,27],[12,15,6],[16,18,7],[19,21,8]]},{"k":"그 예 중 하나가 바로 황희를 등용한 것이다.","e":"One example is precisely his appointment of Hwang Hui.","kw":[[17,19,8]]},{"k":"황희는 세종이 임금 자리에 오르는 것을 반대하던 인물 중 하나였다.","e":"Hwang Hui was one of the people who had opposed Sejong's coming to the throne.","kw":[[8,17,31]]},{"k":"일종의 정적인 셈이다.","e":"He was, in effect, a kind of political enemy.","g":"-은 셈이다","kw":[]},{"k":"그럼에도 불구하고 세종은 과감히 황희를 기용했고, 그와 대화를 통해 소통함으로써 충성스러운 신하로 만들었다.","e":"Even so, Sejong boldly gave Hwang Hui a post and, by communicating with him through conversation, made him a loyal minister.","kw":[[14,16,6],[22,24,9],[45,50,10],[51,53,11]],"hl":[[14,26,[10]]]},{"k":"그뿐만 아니라 젊은 세종이 거느려야 하는 신하들은 당대의 석학들이었다.","e":"On top of that, the ministers the young Sejong had to lead were the great scholars of the age.","kw":[[15,18,12],[23,25,11],[32,34,13]]},{"k":"영의정 황희, 좌의정 맹사성, 우의정 박은 등과 같은 신하들은 많은 이들에게 존경 받는 대단한 인물들이라 그야말로 '가라, 오라'는 식의 명령만으로는 다스릴 수가 없는 형편이었다.","e":"Ministers such as Chief State Councillor Hwang Hui, Left State Councillor Maeng Sa-seong and Right State Councillor Bak Eun were great figures respected by many, so they truly could not be governed by 'go there, come here' style orders alone.","kw":[[30,32,11],[84,87,14]]},{"k":"하지만 젊은 세종은 아버지와 비슷한 나이의 신하들을 이끌며 자신이 생각한 소통의 정치를 완벽하게 실현해 나갔다.","e":"But the young Sejong led ministers who were about his father's age and went on to realise, perfectly, the politics of communication he had in mind.","kw":[[24,26,11],[29,31,15]]}]},{"label":"","s":[{"k":"그의 소통의 리더십은 조직 구성원 개개인의 지식이나 노하우를 전체가 공유함으로써 조직의 역량을 크게 향상시키는 이른바 '지식 경영'으로 완성된다.","e":"His leadership of communication is completed in what is called 'knowledge management': greatly raising an organisation's capability by having everyone share the knowledge and know-how of each individual member.","kw":[[7,10,27],[24,26,29],[38,41,16],[56,60,17],[67,69,29]]},{"k":"세종이 통치했던 31년 동안 집현전은 국가 정책을 수립하고 문화를 꽃피우는 데 중심 역할을 했는데, 세종 시대의 위대한 업적들은 모두 당시 싱크탱크라 할 수 있는 집현전 학자들과의 소통을 통해 이루어진 것이었다.","e":"During the 31 years of Sejong's reign, the Jiphyeonjeon (Hall of Worthies) played the central role in setting national policy and making culture flourish, and the great achievements of Sejong's era all came about through communication with the Jiphyeonjeon scholars, who could be called the think tank of the time.","kw":[[24,26,18],[33,40,19],[67,69,20],[95,97,32]],"hl":[[16,54,[3]],[67,69,[6]],[75,94,[11]]]},{"k":"세종은 집현전 학자들이 연구에 열중할 수 있도록 최고의 환경을 마련해 주었고 그들의 연구를 정책에 적극적으로 반영하는 등 소통의 리더십을 보여 주었던 것이다.","e":"Sejong gave the Jiphyeonjeon scholars the best possible environment so that they could devote themselves to research, and he showed his leadership of communication by, among other things, actively reflecting their research in policy.","kw":[[8,10,32],[51,53,18],[61,64,21],[72,75,27]],"hl":[[43,65,[10]]]}]},{"label":"","s":[{"k":"이런 주제로 특강을 하였는데, 청중으로부터 다음과 같은 당연한 질문이 나왔다.","e":"I gave the lecture on this topic, and the following natural question came from the audience.","kw":[]}]},{"label":"청중","s":[{"k":"\"젊은 세종대왕이 그와 같은 소통의 리더십을 대체 어떻게 배운 것입니까?\"","e":"\"How on earth did the young King Sejong learn that kind of leadership of communication?\"","kw":[[20,23,27]]}]},{"label":"필자","s":[{"k":"\"어마어마한 독서량입니다.","e":"\"It was his enormous amount of reading.","kw":[[1,6,22]],"hl":[[1,13,[0]]]},{"k":"그리고 책 속의 가르침을 어긋남이 없이 실천한 것입니다.\"","e":"And he put the teachings in books into practice without straying from them.\"","kw":[[14,20,23]],"hl":[[4,30,[4]]]}]},{"label":"","s":[{"k":"세종대왕의 독서량을 이야기할 때면 공자와 마찬가지로 '책을 묶은 가죽 끈이 닳아서 끊어지곤 하였다.'라는 말을 한다.","e":"When people talk about how much King Sejong read, they say, just as they do of Confucius, that 'the leather cords binding his books would wear through and snap.'","kw":[[42,45,24]],"hl":[[30,54,[12]]]},{"k":"책을 묶은 가죽 끈이 닳아서 끊어질 정도라면 같은 책을 몇 번이나 읽어야 될까?","e":"How many times must you read the same book for the leather cord binding it to wear through and snap?","kw":[[12,15,24]]},{"k":"그는 끊임없는 독서를 통해 한 나라를 이끄는 리더십을 배웠던 것이다.","e":"Through ceaseless reading, he learned the leadership needed to lead a country.","kw":[[21,24,15],[25,28,27]],"hl":[[3,37,[0]]]}]},{"label":"","s":[{"k":"우리도 세종을 본받아 책을 많이 읽고 책 속의 가르침을 실천해 보면 어떨까?","e":"How about we, too, follow Sejong's example, read many books and try putting their teachings into practice?","kw":[[8,10,25]],"hl":[[21,29,[13]]]},{"k":"나에게도 책에서 얻은 명구가 있다.","e":"I, too, have a famous line that I took from a book.","kw":[]}]},{"label":"〈논어〉","s":[{"k":"'남이 나를 알아주지 않더라도 화내지 않아야 참 군자이다.'","e":"'Only someone who does not get angry even when others fail to recognise him is a true gentleman (gunja).'","kw":[[7,10,33],[27,29,26]],"hl":[[27,29,[7]]]}]},{"label":"","s":[{"k":"누구나 한 번은 읽었을 〈논어〉의 한 문장이다.","e":"It is a sentence from the Analects, which everyone has probably read at least once.","kw":[]},{"k":"남이 나를 알아주어야 한다고 생각하는 상황에서 아무도 알아주지 않으면 참으로 서운하다.","e":"In a situation where you think others ought to recognise you, it truly hurts when nobody does.","kw":[[6,9,33],[30,33,33]]},{"k":"서운한 정도가 아니라 더 나아가 나도 모르게 내 억울함을 밖으로 표현하고 화를 내게 된다.","e":"It goes beyond feeling hurt: without meaning to, you end up showing your sense of being wronged and getting angry.","g":"더 나아가","kw":[]},{"k":"그러나 그 모든 감정을 참아 넘겨야 군자라 할 수 있다.","e":"But only by enduring all those feelings and letting them pass can you be called a gunja.","kw":[[20,22,26]]},{"k":"사람들이 그럴 수 있지.","e":"'People can be like that.'","kw":[]},{"k":"나를 알아주지 않는 것이 화낼 일이 아니지.","e":"'Not being recognised is nothing to get angry about.'","kw":[[3,6,33]]},{"k":"이렇게 마음을 다스리며 살다 보면 사람들이 나를 일러 군자라고 평가해 줄지도 모른다.","e":"If I live keeping my heart in check like this, people may one day point to me and judge me to be a gunja.","g":"-을/를 일러 -(이)라고 하다","kw":[[8,11,14],[30,32,26]]},{"k":"이것이 살아서 숨 쉬는 책 속의 가르침을 실천하는 길이리라.","e":"This, surely, is the way to practise the living, breathing teachings found in books.","kw":[[4,11,35]]}]},{"label":"낱말 풀이","s":[{"k":"경연(經筵): 고려·조선 시대에, 임금이 학문이나 기술을 강론·연마하고 더불어 신하들과 국정을 협의하던 일. 또는 그런 자리","e":"Gyeongyeon (royal lecture): in the Goryeo and Joseon periods, the practice of the king studying and refining learning or skills and, along with that, discussing state affairs with his ministers; or the occasion for it.","kw":[[44,46,11]]},{"k":"조선왕조실록(朝鮮王朝實錄): 조선 시대의 역사적 사실을 왕별로 기록한 역사책","e":"Annals of the Joseon Dynasty: a history book that records the historical facts of the Joseon period reign by reign.","kw":[]},{"k":"집현전(集賢殿): 고려 이래 조선 초기에 걸쳐 궁중에 설치한 학문 연구 기관","e":"Jiphyeonjeon (Hall of Worthies): an institute for scholarly research set up in the palace from Goryeo times through early Joseon.","kw":[],"hl":[[26,42,[11]]]},{"k":"영의정(領議政) / 좌의정(左議政) / 우의정(右議政): 조선시대 관리 중 가장 높은 직급. 오늘날의 국무총리, 부총리 정도의 직급으로 볼 수 있다.","e":"Yeonguijeong / Jwauijeong / Uuijeong (Chief, Left and Right State Councillors): the highest ranks among Joseon officials. They can be seen as roughly today's prime minister and deputy prime ministers.","kw":[]},{"k":"논어(論語): 공자와 그의 제자의 언행을 적은 것으로, 공자 사상의 중심인 충효(忠孝)와 인(仁)에 대하여 설명하는 중국의 고전","e":"The Analects: a Chinese classic that records the words and deeds of Confucius and his disciples and explains loyalty and filial piety (충효) and benevolence (인), the core of Confucian thought.","kw":[]}]}],"qs":[{"t":"ox","q":"필자는 공무원을 대상으로 '소통의 리더십'에 대한 특강을 했다.","a":0,"why":"The first sentence says the lecture was for civil servants on 'the leadership of communication'.","ev":["1-0"],"src":"new"},{"t":"ox","q":"글쓴이 생각에 소통은 상대방의 의견을 잘 경청하는 것이다.","a":1,"why":"Not simply listening: you must also carry out what the other person asks.","ev":["1-1"],"src":"book"},{"t":"mc","q":"필자가 강조한 '소통'의 뜻으로 알맞은 것은?","c":["상대의 의견을 끝까지 들어 주는 것","상대의 요구 사항을 실행으로 옮기는 것","자신의 생각을 분명하게 전하는 것","여러 사람의 의견을 하나로 모으는 것"],"a":1,"why":"Not just listening: you have done your duty only when you put what they ask for into action.","ev":["1-1"],"src":"new"},{"t":"ox","q":"세종은 경연을 통해 신하들의 잘못을 지적했다.","a":1,"why":"He asked the ministers to speak freely about the king's faults.","ev":["2-2"],"src":"book"},{"t":"ox","q":"황희는 처음부터 세종이 임금이 되는 것을 도운 인물이었다.","a":1,"why":"Hwang Hui had opposed Sejong's coming to the throne; he was a kind of political enemy.","ev":["3-2","3-3"],"src":"new"},{"t":"mc","q":"「세종은 과감히 황희를 기용했고」에서 '기용했고'와 바꿔 쓸 수 있는 말은?","c":["등용했고","반대했고","경청했고","본받았고"],"a":0,"why":"기용하다 and 등용하다 both mean to appoint someone to a post.","ev":["3-1","3-4"],"src":"new"},{"t":"ox","q":"세종이 거느린 신하들은 대부분 세종보다 나이가 어렸다.","a":1,"why":"They were about his father's age.","ev":["3-7"],"src":"new"},{"t":"ox","q":"집현전은 조선의 문화를 발전시키는 데에 큰 기여를 했다.","a":0,"why":"It played the central role in setting policy and making culture flourish.","ev":["4-1"],"src":"book"},{"t":"mc","q":"세종이 소통의 리더십을 배운 방법으로 필자가 말한 것은?","c":["아버지에게서 정치를 직접 배웠다.","집현전 학자들에게 강의를 들었다.","책을 많이 읽고 그 가르침을 실천했다.","공자의 제자가 되어 공부했다."],"a":2,"why":"The writer answers: an enormous amount of reading, and practising what the books teach.","ev":["7-0","7-1"],"src":"new"},{"t":"ox","q":"세종은 책의 가르침을 실천했다.","a":0,"why":"He practised the teachings in books without straying from them.","ev":["7-1"],"src":"book"},{"t":"mc","q":"필자가 〈논어〉의 문장에서 얻은 가르침은?","c":["남이 알아주지 않으면 억울함을 표현해야 한다.","남에게 인정받으려면 책을 많이 읽어야 한다.","남을 먼저 알아주어야 군자가 될 수 있다.","남이 알아주지 않아도 화내지 않고 마음을 다스려야 한다."],"a":3,"why":"A true gunja does not get angry even when others fail to recognise him.","ev":["10-0","11-6"],"src":"new"},{"t":"mc","q":"이 글을 통해 글쓴이가 하고 싶어 하는 말은 무엇입니까?","c":["세종대왕의 리더십은 훌륭한 신하들 덕분이다.","세종대왕은 당대에 가장 존경 받는 학자들을 잘 거느렸다.","세종대왕처럼 한 권의 책을 여러 번 읽어야 한다.","세종대왕의 소통의 리더십은 독서에서 비롯되었다."],"a":3,"why":"Sejong's leadership of communication came from his reading.","ev":["7-0","8-2"],"src":"book"},{"t":"mc","q":"이 글의 부제 '□□의 리더십, □ 속의 가르침'의 빈칸에 들어갈 말은?","c":["명령 / 책","지식 / 기록","소통 / 책","소통 / 토론"],"a":2,"why":"The column is about Sejong's leadership of communication (소통) and practising the teachings in books (책).","ev":["1-0","9-0"],"src":"new"}],"words":[{"kr":"경청하다","h":"傾聽","star":1,"m":["to listen attentively","认真倾听;倾听","認真傾聽;傾聽","傾聴する"]},{"kr":"실행으로/에 옮기다","h":"實行","star":1,"m":["to put into action","付诸行动;付诸实施","付諸行動;付諸實施","実行に移す"]},{"kr":"소임을 다하다","h":"所任","star":0,"m":["to fulfil one's duty","尽职尽责;履行职责","盡職盡責;履行職責","任務を果たす"]},{"kr":"근거","h":"根據","star":1,"m":["basis; grounds","根据;依据","根據;依據","根拠"]},{"kr":"당부하다","h":"當付","star":1,"m":["to urge; to ask earnestly","嘱咐;叮嘱","囑咐;叮囑","念を押して頼む"]},{"kr":"힘을 실어 주다","h":"","star":0,"m":["to give backing (to)","给予支持;撑腰","給予支援;撐腰","後押しする;力を貸す"]},{"kr":"과감하다","h":"果敢","star":1,"m":["bold; decisive","果断;大胆","果斷;大膽","思い切っている;果敢だ"]},{"kr":"인재","h":"人材","star":1,"m":["talented person; talent","人才","人才","人材"]},{"kr":"등용","h":"登用","star":0,"m":["appointment; promotion (of talent)","任用;提拔","任用;提拔","登用"]},{"kr":"기용하다","h":"起用","star":0,"m":["to appoint; to employ","起用;任用","起用;任用","起用する"]},{"kr":"충성스럽다","h":"忠誠","star":1,"m":["loyal","忠诚;忠心","忠誠;忠心","忠実だ;忠誠心がある"]},{"kr":"신하","h":"臣下","star":0,"m":["subject; retainer","臣子;臣下","臣子;臣下","臣下"]},{"kr":"거느리다","h":"","star":0,"m":["to lead; to have under one","率领;带领","率領;帶領","率いる;従える"]},{"kr":"석학","h":"碩學","star":0,"m":["great scholar","硕学;大学者","碩學;大學者","碩学;大学者"]},{"kr":"다스리다","h":"","star":0,"m":["to rule; to govern","治理;统治","治理;統治","治める"]},{"kr":"이끌다","h":"","star":1,"m":["to lead; to guide","带领;引领","帶領;引領","導く;率いる"]},{"kr":"공유하다","h":"共有","star":1,"m":["to share","共享;共有","共享;共有","共有する"]},{"kr":"향상시키다","h":"向上","star":1,"m":["to improve; to raise","提高;改善","提高;改善","向上させる"]},{"kr":"정책","h":"政策","star":1,"m":["policy","政策","政策","政策"]},{"kr":"(문화)를 꽃피우다","h":"","star":0,"m":["to make (culture) flourish","使(文化)繁荣昌盛","使(文化)繁榮昌盛","(文化)を花咲かせる"]},{"kr":"업적","h":"業績","star":1,"m":["achievement; accomplishment","业绩;功绩","業績;功績","業績;功績"]},{"kr":"반영하다","h":"反映","star":1,"m":["to reflect; to incorporate","反映;体现","反映;體現","反映する"]},{"kr":"어마어마하다","h":"","star":0,"m":["enormous; immense","庞大;巨大","龐大;巨大","途方もない;莫大だ"]},{"kr":"어긋남이 없다","h":"","star":0,"m":["to be without error; to be exact","毫无差错;分毫不差","毫無差錯;分毫不差","ずれがない;間違いがない"]},{"kr":"닳다","h":"","star":0,"m":["to wear out; to wear down","磨损;磨破","磨損;磨破","すり減る"]},{"kr":"본받다","h":"本","star":1,"m":["to follow as a model; to emulate","效仿;学习","效仿;學習","見習う;手本にする"]},{"kr":"군자","h":"君子","star":0,"m":["a noble person; a gentleman (Confucian ideal)","君子","君子","君子"]},{"kr":"리더 / 리더십","h":"","star":0,"m":["leader / leadership","领导者 / 领导力","領導者 / 領導力","リーダー / リーダーシップ"]},{"kr":"리더십을 발휘하다","h":"發揮","star":0,"m":["to show leadership","发挥领导力","發揮領導力","リーダーシップを発揮する"]},{"kr":"지식","h":"知識","star":0,"m":["knowledge","知识","知識","知識"]},{"kr":"비로소","h":"","star":0,"m":["only then; at last","才;直到那时才","才;直到那時才","ようやく;初めて"]},{"kr":"(임금)의 자리에 오르다","h":"","star":0,"m":["to ascend to (the throne)","登上(王位)","登上(王位)","(王)の座に就く"]},{"kr":"학자","h":"學者","star":0,"m":["scholar","学者","學者","学者"]},{"kr":"알아주다","h":"","star":0,"m":["to acknowledge; to recognise (someone's worth)","认可;赏识","認可;賞識","認める;理解してくれる"]},{"kr":"-을/를 대상으로","h":"對象","star":0,"m":["targeting; aimed at","以……为对象","以……為物件","〜を対象に"]},{"kr":"살아(서) 숨 쉬다","h":"","star":0,"m":["to be alive and breathing; to live vividly","活生生地存在;生动鲜活","活生生地存在;生動鮮活","生きて息づく"]}]}]};
@@ -167,7 +172,7 @@ function speak(t) {
 function show(id) {
   for (const w of ["home", "read", "run", "end"]) $("#" + w).classList.toggle("hidden", w !== id);
   $("#bar").classList.toggle("hidden", id !== "read" && id !== "run");
-  hidePop(); window.scrollTo(0, 0);
+  closeQ(); hidePop(); window.scrollTo(0, 0);
 }
 function hidePop() { $("#pop").classList.add("hidden"); }
 
@@ -203,7 +208,7 @@ $("#home").addEventListener("click", e => {
 function sentHtml(r, s, withKw, withHl) {
   const k = s.k, kw = withKw ? s.kw || [] : [], hl = withHl ? s.hl || [] : [];
   const cuts = [...new Set([0, k.length, ...kw.flatMap(x => [x[0], x[1]]), ...hl.flatMap(x => [x[0], x[1]])])].sort((a, b) => a - b);
-  const tag = h => `</mark><sup class="bt">${esc(h[2].map(i => r.book[i].h).join(" · "))}</sup>`;
+  const tag = () => "</mark>";
   let out = "", open = null;
   for (let i = 0; i < cuts.length - 1; i++) {
     const a = cuts[i], b = cuts[i + 1];
@@ -213,14 +218,6 @@ function sentHtml(r, s, withKw, withHl) {
     out += w ? `<span class="kw" data-w="${w[2]}">${seg}</span>` : seg;
   }
   return out + (open ? tag(open) : "");
-}
-// the book's own questions with their answers; tapping one jumps to its blue marker in the text
-function bookHtml(r) {
-  if (!r.book || !r.book.length) return "";
-  return `<div class="blk" id="bookq"><div class="bkh"><div class="bl" lang="ko">교재 문제 · 답${r.bookPage ? " (p. " + esc(r.bookPage) + ")" : ""}</div><button id="banst"></button></div>
-    ${r.bookNote ? `<div class="bnote" lang="ko">${esc(r.bookNote)}</div>` : ""}${r.book.map((q, i) => `<button class="bq" data-bq="${i}"><span class="bh" lang="ko">${esc(q.h)}</span><span lang="ko">${esc(q.q)}</span>${
-      q.c ? `<ol lang="ko">${q.c.map((c, j) => `<li class="${j === q.a ? "ok" : ""}">${["①", "②", "③", "④", "⑤"][j]} ${esc(c)}</li>`).join("")}</ol>` : ""}
-      <div class="ba" lang="ko">답: <b>${esc(q.ans)}</b>${q.ko ? " " + esc(q.ko) : ""}</div>${q.why ? `<div class="bw" lang="en">${esc(q.why)}</div>` : ""}</button>`).join("")}</div>`;
 }
 function textHtml(r, opt) {
   return r.blocks.map((bk, bi) => `<div class="blk">${bi === 0 && opt.title ? `<h2 lang="ko">${esc(r.title)}</h2>${r.by ? `<div class="by" lang="ko">${esc(r.by)}</div>` : ""}` : ""}${bk.label ? `<div class="bl" lang="ko">${esc(bk.label)}</div>` : ""}${
@@ -232,31 +229,67 @@ function wordPop(r, wi) {
   $("#pop").classList.remove("hidden");
 }
 const sentOf = (r, id) => { const [b, s] = id.split("-").map(Number); return r.blocks[b].s[s]; };
+// the book's own questions with their answers; tapping one jumps to its blue marker in the text
+function bookHtml(r) {
+  if (!r.book || !r.book.length) return "";
+  return `<div class="blk" id="bookq"><div class="bl" lang="ko">교재 문제 · 답${r.bookPage ? " (p. " + esc(r.bookPage) + ")" : ""}</div>
+    <div class="bnote" lang="ko">문제를 누르면 본문에서 그 문제의 답만 파란색으로 보여요.${r.bookNote ? " " + esc(r.bookNote) : ""}</div>${r.book.map((q, i) => `<button class="bq" data-bq="${i}">${qaHtml(q)}</button>`).join("")}</div>`;
+}
+function qaHtml(q) {
+  return `<span class="bh" lang="ko">${esc(q.h)}</span><span lang="ko">${esc(q.q)}</span>${
+    q.c ? `<ol lang="ko">${q.c.map((c, j) => `<li class="${j === q.a ? "ok" : ""}">${["①", "②", "③", "④", "⑤"][j]} ${esc(c)}</li>`).join("")}</ol>` : ""}
+    <div class="ba" lang="ko">답: <b>${esc(q.ans)}</b>${q.ko ? " " + esc(q.ko) : ""}</div>${q.why ? `<div class="bw" lang="en">${esc(q.why)}</div>` : ""}`;
+}
+// one question at a time: its answer spots light up, the card shows question + answer, ◀ ▶ step through the questions
+let BQ = -1, SPOT = 0, LASTQ = 0;
+const spotsOf = i => [...document.querySelectorAll("#rtxt .bm")].filter(m => m.dataset.b.split(",").includes(String(i)));
+function toSpot(m) {
+  window.scrollTo(0, Math.max(0, m.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.18));   // a plain jump: smooth scrolling does not run everywhere
+  for (const x of document.querySelectorAll(".bm.flash")) x.classList.remove("flash");
+  void m.offsetWidth; m.classList.add("flash");
+}
+function showQ(i, spot) {
+  const r = CUR, n = r.book.length; i = (i + n) % n;
+  BQ = LASTQ = i; SPOT = spot || 0;
+  const q = r.book[i], ms = spotsOf(i);
+  for (const m of document.querySelectorAll("#rtxt .bm")) { m.classList.toggle("on", ms.includes(m)); m.classList.remove("flash"); }
+  $("#qcard").innerHTML = `<div class="in"><div class="hd"><span class="n">교재 문제 ${i + 1} / ${n}${ms.length ? "" : " · 의견 문제 (본문에 답 없음)"}</span><button id="qprev" aria-label="이전 문제">◀</button><button id="qnext" aria-label="다음 문제">▶</button><button id="qclose" aria-label="닫기">✕</button></div>
+    <div>${qaHtml(q)}</div>${ms.length > 1 ? `<button class="spot" id="qspot">본문 ${SPOT + 1} / ${ms.length} · 다음 곳 ↓</button>` : ""}</div>`;
+  $("#qcard").classList.remove("hidden"); $("#qcard").scrollTop = 0;
+  $("#bar").classList.add("hidden"); document.body.classList.add("qon"); hidePop();
+  if (ms.length) toSpot(ms[Math.min(SPOT, ms.length - 1)]);
+}
+function closeQ() {
+  if (BQ < 0) return;
+  BQ = -1;
+  for (const m of document.querySelectorAll(".bm.on")) m.classList.remove("on", "flash");
+  $("#qcard").classList.add("hidden"); document.body.classList.remove("qon");
+  if (!$("#read").classList.contains("hidden")) $("#bar").classList.remove("hidden");
+}
+$("#qcard").addEventListener("click", e => {
+  const id = e.target.id;
+  if (id === "qprev") showQ(BQ - 1);
+  if (id === "qnext") showQ(BQ + 1);
+  if (id === "qclose") closeQ();
+  if (id === "qspot") { const ms = spotsOf(BQ); SPOT = (SPOT + 1) % ms.length; e.target.textContent = `본문 ${SPOT + 1} / ${ms.length} · 다음 곳 ↓`; toSpot(ms[SPOT]); }
+});
 
 // ---------- 📖 read (study) ----------
-let CUR = null, ALLEN = false, NOANS = store.get("k6_rd_noans", false);
-function drawAns() { $("#read").classList.toggle("noans", NOANS); const b = $("#banst"); if (b) b.textContent = NOANS ? "🖍 답 보기" : "🖍 답 숨기기"; }
+let CUR = null, ALLEN = false;
 function openRead(id) {
   CUR = R[id];
   const rec = REC[id] = REC[id] || {}; rec.reads = (rec.reads || 0) + 1; store.set("k6_rd", REC);
   const r = CUR;
-  $("#read").innerHTML = `<div class="lhead"><button class="x" id="rx">✕</button><div class="tt"><b lang="ko">${r.ch}과 ${esc(r.sec)}</b><span>${esc(r.kind || "")}${r.page ? " · p." + esc(r.page) : ""} · 문장을 누르면 번역 · 노란 단어 = 단어장 뜻 · 파란 형광펜 = 교재 문제의 답</span></div></div>
+  $("#read").innerHTML = `<div class="lhead"><button class="x" id="rx">✕</button><div class="tt"><b lang="ko">${r.ch}과 ${esc(r.sec)}</b><span>${esc(r.kind || "")}${r.page ? " · p." + esc(r.page) : ""} · 문장을 누르면 번역 · 노란 단어 = 단어장 뜻</span></div></div>
     <div class="txt${ALLEN ? " allen" : ""}" id="rtxt">${textHtml(r, { title: 1, kw: 1, en: 1, hl: 1 })}${bookHtml(r)}</div>`;
-  drawAns();
-  $("#barin").innerHTML = `<button id="ball">${ALLEN ? "번역 숨기기" : "번역 모두 보기"}</button><button class="go" id="bgo">⏱ 스피드런 (${r.qs.length}문제)</button>`;
+  LASTQ = 0;
+  $("#barin").innerHTML = `<button id="ball">${ALLEN ? "번역 숨기기" : "번역 모두 보기"}</button>${r.book && r.book.length ? `<button id="bbook">🖍 교재 문제</button>` : ""}<button class="go" id="bgo">⏱ 스피드런</button>`;
   show("read");
 }
 $("#read").addEventListener("click", e => {
   if (e.target.id === "rx") return home();
-  if (e.target.id === "banst") { NOANS = !NOANS; store.set("k6_rd_noans", NOANS); return drawAns(); }
   const bq = e.target.closest(".bq");
-  if (bq) {
-    if (NOANS) return;
-    const ms = [...document.querySelectorAll("#rtxt .bm")].filter(m => m.dataset.b.split(",").includes(bq.dataset.bq));
-    if (ms[0]) ms[0].scrollIntoView({ block: "center", behavior: "smooth" });
-    for (const m of ms) { m.classList.remove("flash"); void m.offsetWidth; m.classList.add("flash"); }
-    return;
-  }
+  if (bq) return showQ(+bq.dataset.bq);
   const say = e.target.closest("[data-say]");
   if (say) { e.stopPropagation(); return speak(sentOf(CUR, say.dataset.say).k); }
   const kw = e.target.closest(".kw");
@@ -268,6 +301,7 @@ $("#read").addEventListener("click", e => {
 $("#bar").addEventListener("click", e => {
   const id = e.target.id;
   if (id === "ball") { ALLEN = !ALLEN; $("#rtxt").classList.toggle("allen", ALLEN); e.target.textContent = ALLEN ? "번역 숨기기" : "번역 모두 보기"; }
+  if (id === "bbook") showQ(LASTQ);
   if (id === "bgo") startRun(CUR.id);
   if (id === "bdone") toQuestions();
   if (id === "btext") toggleRunText();
