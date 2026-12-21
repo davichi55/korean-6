@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Korean 6 — 읽기 스피드런</title>
+<meta name="description" content="Sogang Korean 6: re-read the 읽기 texts with the translation under each sentence, tap the key words, then do timed exam-style questions and beat your personal best.">
+<link rel="icon" href="icon-vocab-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  /* navy palette shared with the other pages */
+  :root{ --bg:#0f1420; --bg2:#161d2e; --card:#1c2740; --line:#2c3a5a; --txt:#eaf0fb; --dim:#96a3c2; --accent:#5b8cff;
+    --gold:#ffc766; --good:#37d18f; --mid:#e0a23c; --bad:#ff6b7a; color-scheme:dark }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--txt);font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+  button{font:inherit;color:inherit;cursor:pointer}
+  .wrap{max-width:720px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) 16px calc(90px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
+  .hidden{display:none!important}
+  .top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .top a{color:var(--dim);text-decoration:none;font-size:14px}
+  .top h1{margin:0;font-size:22px;font-weight:900;flex:1;min-width:0}
+  .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .lbl{font-size:12px;letter-spacing:.06em;color:var(--gold);font-weight:700;margin-top:4px}
+  .chip{background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:13px;color:var(--dim)}
+  .chip.on{border-color:var(--accent);color:var(--txt);background:#233256}
+  .tally{display:flex;gap:10px;flex-wrap:wrap}
+  .tally div{flex:1;min-width:96px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:8px 10px;text-align:center}
+  .tally b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+  .tally span{font-size:12px;color:var(--dim)}
+  /* home list */
+  .ch{display:flex;flex-direction:column;gap:6px}
+  .ch h3{margin:6px 0 0;font-size:14px;color:var(--dim);font-weight:500}
+  .ch h3 b{color:var(--txt);font-size:16px}
+  .rd{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;text-align:left;width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:11px 14px}
+  .rd:hover{border-color:var(--accent)}
+  .rd .t{font-size:16px;font-weight:700;line-height:1.35}
+  .rd .s{font-size:12px;color:var(--dim)}
+  .rd .pb{grid-row:1/3;grid-column:2;text-align:right;font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums;line-height:1.4}
+  .rd .pb b{color:var(--gold);font-size:16px}
+  .rd .pb .full{color:var(--good)}
+  /* reader */
+  .lhead{display:flex;align-items:center;gap:10px}
+  .x{background:var(--bg2);border:1px solid var(--line);border-radius:10px;width:36px;height:36px;flex:none}
+  .lhead .tt{flex:1;min-width:0}
+  .lhead .tt b{display:block;font-size:17px;line-height:1.3}
+  .lhead .tt span{font-size:12px;color:var(--dim)}
+  .clock{font-size:22px;font-weight:900;font-variant-numeric:tabular-nums;color:var(--gold);flex:none}
+  .txt{display:flex;flex-direction:column;gap:14px}
+  .blk{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+  .blk .bl{font-size:12px;color:var(--gold);font-weight:700;letter-spacing:.04em;margin-bottom:6px}
+  .blk h2{margin:0 0 8px;font-size:20px;line-height:1.35}
+  .sn{display:block;font-size:18px;line-height:1.85;padding:2px 4px;margin:0 -4px;border-radius:8px;cursor:pointer}
+  .sn.open{background:#1b2846}
+  .sn .en{display:none;font-size:14px;line-height:1.5;color:#b9c6e6;padding:2px 0 8px}
+  .sn.open .en,.allen .sn .en{display:block}
+  .sn .en button{background:none;border:0;padding:0 0 0 6px;font-size:14px}
+  .kw{color:var(--gold);border-bottom:1px dashed rgba(255,199,102,.6)}
+  .plain .kw{color:inherit;border:0}
+  .ev{background:rgba(55,209,143,.16);box-shadow:0 0 0 2px rgba(55,209,143,.5)}
+  .pop{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));max-width:min(560px,92vw);background:#26355a;border:1px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:15px;box-shadow:0 10px 30px rgba(0,0,0,.5);z-index:20}
+  .pop b{font-size:18px;margin-right:8px}
+  .bar{position:fixed;left:0;right:0;bottom:0;background:rgba(15,20,32,.96);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom));z-index:10}
+  .bar .in{max-width:720px;margin:0 auto;display:flex;gap:8px}
+  .bar button{flex:1;border-radius:12px;padding:12px 8px;font-size:15px;font-weight:700;border:1px solid var(--line);background:var(--bg2)}
+  .bar .go{background:var(--accent);border-color:var(--accent);color:#fff}
+  /* questions */
+  .qc{display:flex;flex-direction:column;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+  .qc .qn{font-size:12px;color:var(--dim)}
+  .qc .q{font-size:18px;line-height:1.6;font-weight:500;white-space:pre-line}
+  .opts{display:flex;flex-direction:column;gap:8px}
+  .opts.ox{flex-direction:row}
+  .opt{text-align:left;background:var(--bg2);border:1.5px solid var(--line);border-radius:12px;padding:11px 13px;font-size:16px;line-height:1.5}
+  .opts.ox .opt{flex:1;text-align:center;font-size:24px;font-weight:900}
+  .opt.pick{border-color:var(--accent);background:#233256}
+  .dots{display:flex;gap:4px;flex-wrap:wrap}
+  .dots i{width:22px;height:6px;border-radius:4px;background:var(--line)}
+  .dots i.d{background:var(--accent)}
+  .dots i.c{background:var(--gold)}
+  /* end */
+  .end h2{margin:0;font-size:24px}
+  .split{font-size:14px;color:var(--dim);font-variant-numeric:tabular-nums}
+  .split b{color:var(--txt)}
+  .up{color:var(--good)} .down{color:var(--bad)}
+  .rv{display:flex;flex-direction:column;gap:6px;background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.55}
+  .rv .k{color:var(--bad);font-weight:700}
+  .rv .a{color:var(--good)}
+  .rv .w{color:#c9d4ee}
+  .rv .e{border-left:3px solid var(--good);padding-left:10px;color:var(--dim);font-size:14px}
+  .rv .e span{display:block;color:var(--txt);font-size:15px}
+  .next{background:var(--accent);border:0;border-radius:14px;padding:15px;font-size:17px;font-weight:700;color:#fff;width:100%}
+  .ghost{background:transparent;border:1px solid var(--line);border-radius:14px;padding:12px;width:100%;color:var(--dim)}
+  details{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px;color:var(--dim)}
+  details summary{cursor:pointer;color:var(--txt)}
+  details li{margin:6px 0;line-height:1.5}
+  details li b{color:var(--txt)}
+  .g{display:inline-block;font-style:normal;font-size:12px;font-weight:700;color:var(--gold);border:1px solid rgba(255,199,102,.5);border-radius:999px;padding:0 8px;margin-right:6px}
+  .by{font-size:13px;color:var(--dim);margin:-4px 0 8px}
+  .pop .hj{color:var(--gold);margin-right:8px;font-size:15px}
+  .pop .st{color:var(--gold);margin-right:4px}
+  .src{font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:1px 7px;margin-left:6px}
+</style>
+</head>
+<body>
+<div class="wrap" id="home">
+  <div class="top"><a href="index.html">← 단어장</a><h1>📖 읽기 스피드런</h1></div>
+  <div class="row" id="langs"></div>
+  <div class="tally" id="sum"></div>
+  <div id="list"></div>
+  <details>
+    <summary>어떻게 해요? · How it works</summary>
+    <ul>
+      <li><b>📖 읽기:</b> 문장을 누르면 번역이 나와요. 노란 단어를 누르면 뜻이 나와요. <small>Tap a sentence for its translation, a yellow word for its meaning.</small></li>
+      <li><b>⏱ 스피드런:</b> 번역 없이 읽고 → "다 읽었어요" → 문제. 시간과 점수가 기록돼요. <small>Read without help, then answer. Time and score are saved.</small></li>
+      <li><b>PB:</b> 점수가 더 높거나, 같은 점수로 더 빠르면 새 기록. <small>Higher score, or the same score faster, is a new personal best.</small></li>
+      <li><b>합계:</b> 모든 글의 만점 기록 시간을 더한 것(sum of bests). <small>Your total of perfect-score best times.</small></li>
+    </ul>
+  </details>
+</div>
+
+<div class="wrap hidden" id="read"></div>
+<div class="wrap hidden" id="run"></div>
+<div class="wrap hidden" id="end"></div>
+<div class="bar hidden" id="bar"><div class="in" id="barin"></div></div>
+<div class="pop hidden" id="pop"></div>
+
+<script>
+const DATA = {"langs":["en","zh","zht","ja"],"chapters":[{"n":1,"theme":"인물"},{"n":2,"theme":"음식"},{"n":3,"theme":"리더십"},{"n":4,"theme":"법"},{"n":5,"theme":"주택"},{"n":6,"theme":"인구"},{"n":7,"theme":"교육"},{"n":8,"theme":"경영"}],"readings":[{"id":"3-1","ch":3,"sec":"읽기 I","kind":"칼럼","page":"57–58","title":"세종의 리더십","by":"신봉승 (극작가)","blocks":[{"label":"부제 · 빈칸 채우기","s":[{"k":"□□의 리더십, □ 속의 가르침","e":"The leadership of ___, the teachings found in ___. (The book leaves these blank for you to fill in after reading.)","kw":[[4,7,27]]}]},{"label":"","s":[{"k":"얼마 전, 공무원을 대상으로 '소통의 리더십'이라는 주제로 특강을 하게 되었다.","e":"Not long ago, I came to give a special lecture for civil servants on the topic of 'the leadership of communication'.","kw":[[9,15,34],[21,24,27]]},{"k":"소통이란 단순히 상대의 의견을 경청하는 것이 아니라 상대의 요구 사항을 완벽하게 실행으로 옮겨 주어야 비로소 소임을 다하는 것임을 강조하였다.","e":"I stressed that communication is not simply listening closely to the other person's opinion: only when you fully put what they ask for into action have you done your duty.","g":"은/는 -는 것이 아니라 -는 것이다","kw":[[17,20,0],[45,52,1],[57,60,30],[61,67,2]]},{"k":"그리고 그러한 '실천적 리더십'으로 좋은 정치를 한 지도자가 세종대왕임을 〈조선왕조실록〉의 여러 기록을 근거로 제시하였다.","e":"And, using several records in the Annals of the Joseon Dynasty as evidence, I showed that the leader who governed well with that kind of 'leadership in practice' was King Sejong the Great.","kw":[[13,16,27],[58,60,3]]}]},{"label":"","s":[{"k":"세종이 22세의 젊은 나이로 임금의 자리에 오른 뒤 맨 처음 한 말은 \"의논하자.\"였다.","e":"After Sejong came to the throne at the young age of 22, the very first thing he said was, \"Let us discuss it.\"","kw":[[16,26,31]]},{"k":"그는 소통의 능력으로써 리더십을 발휘했다.","e":"He exercised leadership through his ability to communicate.","kw":[[13,20,28]]},{"k":"신하들과의 토론장인 '경연'을 매달 여러 차례 열었고, 토론에서는 왕의 잘못을 마음껏 말해 달라고 당부했다.","e":"He held the 'gyeongyeon', a forum for debate with his ministers, several times every month, and in those debates he urged them to speak freely about the king's faults.","kw":[[0,2,11],[55,57,4]]},{"k":"또 토론이 시작되면 소수의 의견도 끝까지 경청했고, 좋은 의견이 나오면 힘을 실어주는 '좋은 사회자' 역할도 했다.","e":"Also, once a debate began he listened to minority opinions to the end, and when a good opinion came up he played the 'good moderator' who gave it his backing.","kw":[[23,25,0],[40,46,5]]}]},{"label":"","s":[{"k":"그의 소통의 리더십은 과감한 인재 등용에서도 나타난다.","e":"His leadership of communication also shows in his bold appointment of talented people.","kw":[[7,10,27],[12,15,6],[16,18,7],[19,21,8]]},{"k":"그 예 중 하나가 바로 황희를 등용한 것이다.","e":"One example is precisely his appointment of Hwang Hui.","kw":[[17,19,8]]},{"k":"황희는 세종이 임금 자리에 오르는 것을 반대하던 인물 중 하나였다.","e":"Hwang Hui was one of the people who had opposed Sejong's coming to the throne.","kw":[[8,17,31]]},{"k":"일종의 정적인 셈이다.","e":"He was, in effect, a kind of political enemy.","g":"-은 셈이다","kw":[]},{"k":"그럼에도 불구하고 세종은 과감히 황희를 기용했고, 그와 대화를 통해 소통함으로써 충성스러운 신하로 만들었다.","e":"Even so, Sejong boldly gave Hwang Hui a post and, by communicating with him through conversation, made him a loyal minister.","kw":[[14,16,6],[22,24,9],[45,50,10],[51,53,11]]},{"k":"그뿐만 아니라 젊은 세종이 거느려야 하는 신하들은 당대의 석학들이었다.","e":"On top of that, the ministers the young Sejong had to lead were the great scholars of the age.","kw":[[15,18,12],[23,25,11],[32,34,13]]},{"k":"영의정 황희, 좌의정 맹사성, 우의정 박은 등과 같은 신하들은 많은 이들에게 존경 받는 대단한 인물들이라 그야말로 '가라, 오라'는 식의 명령만으로는 다스릴 수가 없는 형편이었다.","e":"Ministers such as Chief State Councillor Hwang Hui, Left State Councillor Maeng Sa-seong and Right State Councillor Bak Eun were great figures respected by many, so they truly could not be governed by 'go there, come here' style orders alone.","kw":[[30,32,11],[84,87,14]]},{"k":"하지만 젊은 세종은 아버지와 비슷한 나이의 신하들을 이끌며 자신이 생각한 소통의 정치를 완벽하게 실현해 나갔다.","e":"But the young Sejong led ministers who were about his father's age and went on to realise, perfectly, the politics of communication he had in mind.","kw":[[24,26,11],[29,31,15]]}]},{"label":"","s":[{"k":"그의 소통의 리더십은 조직 구성원 개개인의 지식이나 노하우를 전체가 공유함으로써 조직의 역량을 크게 향상시키는 이른바 '지식 경영'으로 완성된다.","e":"His leadership of communication is completed in what is called 'knowledge management': greatly raising an organisation's capability by having everyone share the knowledge and know-how of each individual member.","kw":[[7,10,27],[24,26,29],[38,41,16],[56,60,17],[67,69,29]]},{"k":"세종이 통치했던 31년 동안 집현전은 국가 정책을 수립하고 문화를 꽃피우는 데 중심 역할을 했는데, 세종 시대의 위대한 업적들은 모두 당시 싱크탱크라 할 수 있는 집현전 학자들과의 소통을 통해 이루어진 것이었다.","e":"During the 31 years of Sejong's reign, the Jiphyeonjeon (Hall of Worthies) played the central role in setting national policy and making culture flourish, and the great achievements of Sejong's era all came about through communication with the Jiphyeonjeon scholars, who could be called the think tank of the time.","kw":[[24,26,18],[33,40,19],[67,69,20],[95,97,32]]},{"k":"세종은 집현전 학자들이 연구에 열중할 수 있도록 최고의 환경을 마련해 주었고 그들의 연구를 정책에 적극적으로 반영하는 등 소통의 리더십을 보여 주었던 것이다.","e":"Sejong gave the Jiphyeonjeon scholars the best possible environment so that they could devote themselves to research, and he showed his leadership of communication by, among other things, actively reflecting their research in policy.","kw":[[8,10,32],[51,53,18],[61,64,21],[72,75,27]]}]},{"label":"","s":[{"k":"이런 주제로 특강을 하였는데, 청중으로부터 다음과 같은 당연한 질문이 나왔다.","e":"I gave the lecture on this topic, and the following natural question came from the audience.","kw":[]}]},{"label":"청중","s":[{"k":"\"젊은 세종대왕이 그와 같은 소통의 리더십을 대체 어떻게 배운 것입니까?\"","e":"\"How on earth did the young King Sejong learn that kind of leadership of communication?\"","kw":[[20,23,27]]}]},{"label":"필자","s":[{"k":"\"어마어마한 독서량입니다.","e":"\"It was his enormous amount of reading.","kw":[[1,6,22]]},{"k":"그리고 책 속의 가르침을 어긋남이 없이 실천한 것입니다.\"","e":"And he put the teachings in books into practice without straying from them.\"","kw":[[14,20,23]]}]},{"label":"","s":[{"k":"세종대왕의 독서량을 이야기할 때면 공자와 마찬가지로 '책을 묶은 가죽 끈이 닳아서 끊어지곤 하였다.'라는 말을 한다.","e":"When people talk about how much King Sejong read, they say, just as they do of Confucius, that 'the leather cords binding his books would wear through and snap.'","kw":[[42,45,24]]},{"k":"책을 묶은 가죽 끈이 닳아서 끊어질 정도라면 같은 책을 몇 번이나 읽어야 될까?","e":"How many times must you read the same book for the leather cord binding it to wear through and snap?","kw":[[12,15,24]]},{"k":"그는 끊임없는 독서를 통해 한 나라를 이끄는 리더십을 배웠던 것이다.","e":"Through ceaseless reading, he learned the leadership needed to lead a country.","kw":[[21,24,15],[25,28,27]]}]},{"label":"","s":[{"k":"우리도 세종을 본받아 책을 많이 읽고 책 속의 가르침을 실천해 보면 어떨까?","e":"How about we, too, follow Sejong's example, read many books and try putting their teachings into practice?","kw":[[8,10,25]]},{"k":"나에게도 책에서 얻은 명구가 있다.","e":"I, too, have a famous line that I took from a book.","kw":[]}]},{"label":"〈논어〉","s":[{"k":"'남이 나를 알아주지 않더라도 화내지 않아야 참 군자이다.'","e":"'Only someone who does not get angry even when others fail to recognise him is a true gentleman (gunja).'","kw":[[7,10,33],[27,29,26]]}]},{"label":"","s":[{"k":"누구나 한 번은 읽었을 〈논어〉의 한 문장이다.","e":"It is a sentence from the Analects, which everyone has probably read at least once.","kw":[]},{"k":"남이 나를 알아주어야 한다고 생각하는 상황에서 아무도 알아주지 않으면 참으로 서운하다.","e":"In a situation where you think others ought to recognise you, it truly hurts when nobody does.","kw":[[6,9,33],[30,33,33]]},{"k":"서운한 정도가 아니라 더 나아가 나도 모르게 내 억울함을 밖으로 표현하고 화를 내게 된다.","e":"It goes beyond feeling hurt: without meaning to, you end up showing your sense of being wronged and getting angry.","g":"더 나아가","kw":[]},{"k":"그러나 그 모든 감정을 참아 넘겨야 군자라 할 수 있다.","e":"But only by enduring all those feelings and letting them pass can you be called a gunja.","kw":[[20,22,26]]},{"k":"사람들이 그럴 수 있지.","e":"'People can be like that.'","kw":[]},{"k":"나를 알아주지 않는 것이 화낼 일이 아니지.","e":"'Not being recognised is nothing to get angry about.'","kw":[[3,6,33]]},{"k":"이렇게 마음을 다스리며 살다 보면 사람들이 나를 일러 군자라고 평가해 줄지도 모른다.","e":"If I live keeping my heart in check like this, people may one day point to me and judge me to be a gunja.","g":"-을/를 일러 -(이)라고 하다","kw":[[8,11,14],[30,32,26]]},{"k":"이것이 살아서 숨 쉬는 책 속의 가르침을 실천하는 길이리라.","e":"This, surely, is the way to practise the living, breathing teachings found in books.","kw":[[4,11,35]]}]},{"label":"낱말 풀이","s":[{"k":"경연(經筵): 고려·조선 시대에, 임금이 학문이나 기술을 강론·연마하고 더불어 신하들과 국정을 협의하던 일. 또는 그런 자리","e":"Gyeongyeon (royal lecture): in the Goryeo and Joseon periods, the practice of the king studying and refining learning or skills and, along with that, discussing state affairs with his ministers; or the occasion for it.","kw":[[44,46,11]]},{"k":"조선왕조실록(朝鮮王朝實錄): 조선 시대의 역사적 사실을 왕별로 기록한 역사책","e":"Annals of the Joseon Dynasty: a history book that records the historical facts of the Joseon period reign by reign.","kw":[]},{"k":"집현전(集賢殿): 고려 이래 조선 초기에 걸쳐 궁중에 설치한 학문 연구 기관","e":"Jiphyeonjeon (Hall of Worthies): an institute for scholarly research set up in the palace from Goryeo times through early Joseon.","kw":[]},{"k":"영의정(領議政) / 좌의정(左議政) / 우의정(右議政): 조선시대 관리 중 가장 높은 직급. 오늘날의 국무총리, 부총리 정도의 직급으로 볼 수 있다.","e":"Yeonguijeong / Jwauijeong / Uuijeong (Chief, Left and Right State Councillors): the highest ranks among Joseon officials. They can be seen as roughly today's prime minister and deputy prime ministers.","kw":[]},{"k":"논어(論語): 공자와 그의 제자의 언행을 적은 것으로, 공자 사상의 중심인 충효(忠孝)와 인(仁)에 대하여 설명하는 중국의 고전","e":"The Analects: a Chinese classic that records the words and deeds of Confucius and his disciples and explains loyalty and filial piety (충효) and benevolence (인), the core of Confucian thought.","kw":[]}]}],"qs":[{"t":"ox","q":"필자는 공무원을 대상으로 '소통의 리더십'에 대한 특강을 했다.","a":0,"why":"The first sentence says the lecture was for civil servants on 'the leadership of communication'.","ev":["1-0"],"src":"new"},{"t":"mc","q":"필자가 강조한 '소통'의 뜻으로 알맞은 것은?","c":["상대의 의견을 끝까지 들어 주는 것","상대의 요구 사항을 실행으로 옮기는 것","자신의 생각을 분명하게 전하는 것","여러 사람의 의견을 하나로 모으는 것"],"a":1,"why":"Not just listening: you have done your duty only when you put what they ask for into action.","ev":["1-1"],"src":"new"},{"t":"ox","q":"세종은 경연에서 신하들에게 왕의 잘못은 말하지 말라고 당부했다.","a":1,"why":"The opposite: he urged them to speak freely about the king's faults.","ev":["2-2"],"src":"new"},{"t":"ox","q":"황희는 처음부터 세종이 임금이 되는 것을 도운 인물이었다.","a":1,"why":"Hwang Hui had opposed Sejong's coming to the throne; he was a kind of political enemy.","ev":["3-2","3-3"],"src":"new"},{"t":"mc","q":"「세종은 과감히 황희를 기용했고」에서 '기용했고'와 바꿔 쓸 수 있는 말은?","c":["등용했고","반대했고","경청했고","본받았고"],"a":0,"why":"기용하다 and 등용하다 both mean to appoint someone to a post.","ev":["3-1","3-4"],"src":"new"},{"t":"ox","q":"세종이 거느린 신하들은 대부분 세종보다 나이가 어렸다.","a":1,"why":"They were about his father's age.","ev":["3-7"],"src":"new"},{"t":"ox","q":"세종 시대의 위대한 업적들은 집현전 학자들과의 소통을 통해 이루어졌다.","a":0,"why":"The text says all the great achievements came through communication with the Jiphyeonjeon scholars.","ev":["4-1"],"src":"new"},{"t":"mc","q":"세종이 소통의 리더십을 배운 방법으로 필자가 말한 것은?","c":["아버지에게서 정치를 직접 배웠다.","집현전 학자들에게 강의를 들었다.","책을 많이 읽고 그 가르침을 실천했다.","공자의 제자가 되어 공부했다."],"a":2,"why":"The writer answers: an enormous amount of reading, and practising what the books teach.","ev":["7-0","7-1"],"src":"new"},{"t":"mc","q":"필자가 〈논어〉의 문장에서 얻은 가르침은?","c":["남이 알아주지 않으면 억울함을 표현해야 한다.","남에게 인정받으려면 책을 많이 읽어야 한다.","남을 먼저 알아주어야 군자가 될 수 있다.","남이 알아주지 않아도 화내지 않고 마음을 다스려야 한다."],"a":3,"why":"A true gunja does not get angry even when others fail to recognise him.","ev":["10-0","11-6"],"src":"new"},{"t":"mc","q":"이 글의 부제 '□□의 리더십, □ 속의 가르침'의 빈칸에 들어갈 말은?","c":["명령 / 책","지식 / 기록","소통 / 책","소통 / 토론"],"a":2,"why":"The column is about Sejong's leadership of communication (소통) and practising the teachings in books (책).","ev":["1-0","9-0"],"src":"new"}],"words":[{"kr":"경청하다","h":"傾聽","star":1,"m":["to listen attentively","认真倾听;倾听","認真傾聽;傾聽","傾聴する"]},{"kr":"실행으로/에 옮기다","h":"實行","star":1,"m":["to put into action","付诸行动;付诸实施","付諸行動;付諸實施","実行に移す"]},{"kr":"소임을 다하다","h":"所任","star":0,"m":["to fulfil one's duty","尽职尽责;履行职责","盡職盡責;履行職責","任務を果たす"]},{"kr":"근거","h":"根據","star":1,"m":["basis; grounds","根据;依据","根據;依據","根拠"]},{"kr":"당부하다","h":"當付","star":1,"m":["to urge; to ask earnestly","嘱咐;叮嘱","囑咐;叮囑","念を押して頼む"]},{"kr":"힘을 실어 주다","h":"","star":0,"m":["to give backing (to)","给予支持;撑腰","給予支援;撐腰","後押しする;力を貸す"]},{"kr":"과감하다","h":"果敢","star":1,"m":["bold; decisive","果断;大胆","果斷;大膽","思い切っている;果敢だ"]},{"kr":"인재","h":"人材","star":1,"m":["talented person; talent","人才","人才","人材"]},{"kr":"등용","h":"登用","star":0,"m":["appointment; promotion (of talent)","任用;提拔","任用;提拔","登用"]},{"kr":"기용하다","h":"起用","star":0,"m":["to appoint; to employ","起用;任用","起用;任用","起用する"]},{"kr":"충성스럽다","h":"忠誠","star":1,"m":["loyal","忠诚;忠心","忠誠;忠心","忠実だ;忠誠心がある"]},{"kr":"신하","h":"臣下","star":0,"m":["subject; retainer","臣子;臣下","臣子;臣下","臣下"]},{"kr":"거느리다","h":"","star":0,"m":["to lead; to have under one","率领;带领","率領;帶領","率いる;従える"]},{"kr":"석학","h":"碩學","star":0,"m":["great scholar","硕学;大学者","碩學;大學者","碩学;大学者"]},{"kr":"다스리다","h":"","star":0,"m":["to rule; to govern","治理;统治","治理;統治","治める"]},{"kr":"이끌다","h":"","star":1,"m":["to lead; to guide","带领;引领","帶領;引領","導く;率いる"]},{"kr":"공유하다","h":"共有","star":1,"m":["to share","共享;共有","共享;共有","共有する"]},{"kr":"향상시키다","h":"向上","star":1,"m":["to improve; to raise","提高;改善","提高;改善","向上させる"]},{"kr":"정책","h":"政策","star":1,"m":["policy","政策","政策","政策"]},{"kr":"(문화)를 꽃피우다","h":"","star":0,"m":["to make (culture) flourish","使(文化)繁荣昌盛","使(文化)繁榮昌盛","(文化)を花咲かせる"]},{"kr":"업적","h":"業績","star":1,"m":["achievement; accomplishment","业绩;功绩","業績;功績","業績;功績"]},{"kr":"반영하다","h":"反映","star":1,"m":["to reflect; to incorporate","反映;体现","反映;體現","反映する"]},{"kr":"어마어마하다","h":"","star":0,"m":["enormous; immense","庞大;巨大","龐大;巨大","途方もない;莫大だ"]},{"kr":"어긋남이 없다","h":"","star":0,"m":["to be without error; to be exact","毫无差错;分毫不差","毫無差錯;分毫不差","ずれがない;間違いがない"]},{"kr":"닳다","h":"","star":0,"m":["to wear out; to wear down","磨损;磨破","磨損;磨破","すり減る"]},{"kr":"본받다","h":"本","star":1,"m":["to follow as a model; to emulate","效仿;学习","效仿;學習","見習う;手本にする"]},{"kr":"군자","h":"君子","star":0,"m":["a noble person; a gentleman (Confucian ideal)","君子","君子","君子"]},{"kr":"리더 / 리더십","h":"","star":0,"m":["leader / leadership","领导者 / 领导力","領導者 / 領導力","リーダー / リーダーシップ"]},{"kr":"리더십을 발휘하다","h":"發揮","star":0,"m":["to show leadership","发挥领导力","發揮領導力","リーダーシップを発揮する"]},{"kr":"지식","h":"知識","star":0,"m":["knowledge","知识","知識","知識"]},{"kr":"비로소","h":"","star":0,"m":["only then; at last","才;直到那时才","才;直到那時才","ようやく;初めて"]},{"kr":"(임금)의 자리에 오르다","h":"","star":0,"m":["to ascend to (the throne)","登上(王位)","登上(王位)","(王)の座に就く"]},{"kr":"학자","h":"學者","star":0,"m":["scholar","学者","學者","学者"]},{"kr":"알아주다","h":"","star":0,"m":["to acknowledge; to recognise (someone's worth)","认可;赏识","認可;賞識","認める;理解してくれる"]},{"kr":"-을/를 대상으로","h":"對象","star":0,"m":["targeting; aimed at","以……为对象","以……為物件","〜を対象に"]},{"kr":"살아(서) 숨 쉬다","h":"","star":0,"m":["to be alive and breathing; to live vividly","活生生地存在;生动鲜活","活生生地存在;生動鮮活","生きて息づく"]}]}]};
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const L = DATA.langs, LNAME = { en: "English", zh: "简体", zht: "繁體", ja: "日本語" };
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+};
+// the language key is shared with the word list, which stores it as a plain string
+let lang = (() => { try { const l = localStorage.getItem("k6_lang"); return L.includes(l) ? l : "en"; } catch (e) { return "en"; } })();
+const li = () => Math.max(0, L.indexOf(lang));
+let REC = store.get("k6_rd", {});        // id -> { reads, runs, best: { s, n, t, rt } }
+const R = Object.fromEntries(DATA.readings.map(r => [r.id, r]));
+const fmt = ms => { const s = Math.round(ms / 1000); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+const better = (a, b) => !b || a.s / a.n > b.s / b.n || (a.s / a.n === b.s / b.n && a.t < b.t);
+function speak(t) {
+  if (!("speechSynthesis" in window)) return;
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = "ko-KR"; u.rate = .9;
+    const v = speechSynthesis.getVoices().find(v => /^ko/i.test(v.lang)); if (v) u.voice = v; speechSynthesis.speak(u); } catch (e) {}
+}
+function show(id) {
+  for (const w of ["home", "read", "run", "end"]) $("#" + w).classList.toggle("hidden", w !== id);
+  $("#bar").classList.toggle("hidden", id !== "read" && id !== "run");
+  hidePop(); window.scrollTo(0, 0);
+}
+function hidePop() { $("#pop").classList.add("hidden"); }
+
+// ---------- home ----------
+function home() {
+  $("#langs").innerHTML = L.map(l => `<button class="chip${l === lang ? " on" : ""}" data-l="${l}">${LNAME[l]}</button>`).join("");
+  const done = DATA.readings.filter(r => REC[r.id]?.best);
+  const full = DATA.readings.filter(r => { const b = REC[r.id]?.best; return b && b.s === b.n; });
+  const runs = DATA.readings.reduce((a, r) => a + (REC[r.id]?.runs || 0), 0);
+  const sob = full.reduce((a, r) => a + REC[r.id].best.t, 0);
+  $("#sum").innerHTML = `<div><b>${full.length}/${DATA.readings.length}</b><span>만점 기록 · perfect PBs</span></div>
+    <div><b>${full.length ? fmt(sob) : "–"}</b><span>합계 · sum of bests</span></div>
+    <div><b>${runs}</b><span>런 · runs</span></div>`;
+  const chs = [...new Set(DATA.readings.map(r => r.ch))];
+  $("#list").innerHTML = chs.map(n => {
+    const rs = DATA.readings.filter(r => r.ch === n), c = DATA.chapters.find(c => c.n === n);
+    return `<div class="ch"><h3><b>${n}과</b> ${esc(c ? c.theme : "")}</h3>${rs.map(r => {
+      const rec = REC[r.id] || {}, b = rec.best;
+      const pb = b ? `<b class="${b.s === b.n ? "full" : ""}">${b.s}/${b.n}</b><br>${fmt(b.t)}` : `${r.qs.length}문제<br>기록 없음`;
+      return `<button class="rd" data-r="${r.id}"><span class="t" lang="ko">${esc(r.title)}</span><span class="s">${esc(r.sec)} · ${esc(r.kind || "")}${rec.reads ? ` · 읽음 ${rec.reads}번` : ""}</span><span class="pb">${pb}</span></button>`;
+    }).join("")}</div>`;
+  }).join("");
+  show("home");
+}
+$("#home").addEventListener("click", e => {
+  const t = e.target.closest("button"); if (!t) return;
+  if (t.dataset.l) { lang = t.dataset.l; try { localStorage.setItem("k6_lang", lang); } catch (e) {} home(); }
+  if (t.dataset.r) openRead(t.dataset.r);
+});
+
+// ---------- text rendering ----------
+// sentence html with the key words marked; kw = [[start, end, wordIndex], …] computed at build time
+function sentHtml(r, s, withKw) {
+  const k = s.k; let out = "", at = 0;
+  for (const [a, b, wi] of (withKw ? s.kw || [] : [])) { out += esc(k.slice(at, a)) + `<span class="kw" data-w="${wi}">${esc(k.slice(a, b))}</span>`; at = b; }
+  return out + esc(k.slice(at));
+}
+function textHtml(r, opt) {
+  return r.blocks.map((bk, bi) => `<div class="blk">${bi === 0 && opt.title ? `<h2 lang="ko">${esc(r.title)}</h2>${r.by ? `<div class="by" lang="ko">${esc(r.by)}</div>` : ""}` : ""}${bk.label ? `<div class="bl" lang="ko">${esc(bk.label)}</div>` : ""}${
+    bk.s.map((s, si) => `<span class="sn" id="s${bi}-${si}" data-s="${bi}-${si}" lang="ko">${sentHtml(r, s, opt.kw)}${opt.en ? `<span class="en" lang="en">${s.g ? `<i class="g" lang="ko">문법 · ${esc(s.g)}</i>` : ""}${esc(s.e)}<button data-say="${bi}-${si}" title="read aloud">🔊</button></span>` : ""}</span> `).join("")}</div>`).join("");
+}
+function wordPop(r, wi) {
+  const w = r.words[wi];
+  $("#pop").innerHTML = `${w.star ? '<span class="st">★</span>' : ""}<b lang="ko">${esc(w.kr)}</b>${w.h ? `<span class="hj">${esc(w.h)}</span>` : ""}${esc(w.m[li()] || w.m[0])}`;
+  $("#pop").classList.remove("hidden");
+}
+const sentOf = (r, id) => { const [b, s] = id.split("-").map(Number); return r.blocks[b].s[s]; };
+
+// ---------- 📖 read (study) ----------
+let CUR = null, ALLEN = false;
+function openRead(id) {
+  CUR = R[id];
+  const rec = REC[id] = REC[id] || {}; rec.reads = (rec.reads || 0) + 1; store.set("k6_rd", REC);
+  const r = CUR;
+  $("#read").innerHTML = `<div class="lhead"><button class="x" id="rx">✕</button><div class="tt"><b lang="ko">${r.ch}과 ${esc(r.sec)}</b><span>${esc(r.kind || "")}${r.page ? " · p." + esc(r.page) : ""} · 문장을 누르면 번역 · 노란 단어 = 단어장 뜻</span></div></div>
+    <div class="txt${ALLEN ? " allen" : ""}" id="rtxt">${textHtml(r, { title: 1, kw: 1, en: 1 })}</div>`;
+  $("#barin").innerHTML = `<button id="ball">${ALLEN ? "번역 숨기기" : "번역 모두 보기"}</button><button class="go" id="bgo">⏱ 스피드런 (${r.qs.length}문제)</button>`;
+  show("read");
+}
+$("#read").addEventListener("click", e => {
+  if (e.target.id === "rx") return home();
+  const say = e.target.closest("[data-say]");
+  if (say) { e.stopPropagation(); return speak(sentOf(CUR, say.dataset.say).k); }
+  const kw = e.target.closest(".kw");
+  if (kw) { e.stopPropagation(); return wordPop(CUR, +kw.dataset.w); }
+  hidePop();
+  const sn = e.target.closest(".sn");
+  if (sn && !ALLEN) sn.classList.toggle("open");
+});
+$("#bar").addEventListener("click", e => {
+  const id = e.target.id;
+  if (id === "ball") { ALLEN = !ALLEN; $("#rtxt").classList.toggle("allen", ALLEN); e.target.textContent = ALLEN ? "번역 숨기기" : "번역 모두 보기"; }
+  if (id === "bgo") startRun(CUR.id);
+  if (id === "bdone") toQuestions();
+  if (id === "btext") toggleRunText();
+});
+
+// ---------- ⏱ run ----------
+let RUN = null, TICK = null;
+function startRun(id) {
+  const r = R[id];
+  RUN = { id, t0: performance.now(), rt: 0, i: 0, ans: [], textOpen: false };
+  $("#run").innerHTML = `<div class="lhead"><button class="x" id="qx">✕</button><div class="tt"><b lang="ko">${esc(r.title)}</b><span id="phase">1단계 · 읽기 (번역 없음)</span></div><div class="clock" id="clk">0:00</div></div>
+    <div id="rq"></div><div class="txt plain" id="qtxt">${textHtml(r, { title: 1, kw: 0, en: 0 })}</div>`;
+  $("#barin").innerHTML = `<button class="go" id="bdone">다 읽었어요 → 문제</button>`;
+  clearInterval(TICK); TICK = setInterval(() => { const c = $("#clk"); if (c) c.textContent = fmt(performance.now() - RUN.t0); }, 250);
+  show("run");
+}
+function toQuestions() {
+  RUN.rt = performance.now() - RUN.t0;
+  $("#phase").textContent = `2단계 · 문제 (읽기 ${fmt(RUN.rt)})`;
+  RUN.textOpen = false; $("#qtxt").classList.add("hidden");
+  $("#barin").innerHTML = `<button id="btext">본문 보기</button>`;
+  drawQ();
+}
+function toggleRunText() {
+  RUN.textOpen = !RUN.textOpen; $("#qtxt").classList.toggle("hidden", !RUN.textOpen);
+  $("#btext").textContent = RUN.textOpen ? "본문 닫기" : "본문 보기";
+}
+function drawQ() {
+  const r = R[RUN.id], q = r.qs[RUN.i];
+  const ox = q.t === "ox";
+  $("#rq").innerHTML = `<div class="dots">${r.qs.map((_, i) => `<i class="${i < RUN.i ? "d" : i === RUN.i ? "c" : ""}"></i>`).join("")}</div>
+    <div class="qc"><div class="qn">${RUN.i + 1} / ${r.qs.length}${q.src === "book" ? '<span class="src">교재</span>' : ""}</div>
+    <div class="q" lang="ko">${esc(q.q)}</div>
+    <div class="opts${ox ? " ox" : ""}">${(ox ? ["O", "X"] : q.c).map((c, i) => `<button class="opt" data-o="${i}" lang="ko">${ox ? c : ["①", "②", "③", "④", "⑤"][i] + " " + esc(c)}</button>`).join("")}</div></div>`;
+  window.scrollTo(0, 0);
+}
+$("#run").addEventListener("click", e => {
+  if (e.target.id === "qx") { clearInterval(TICK); return openRead(RUN.id); }
+  const o = e.target.closest("[data-o]"); if (!o || RUN.lock) return;
+  const r = R[RUN.id], q = r.qs[RUN.i];
+  RUN.ans[RUN.i] = +o.dataset.o;
+  RUN.lock = true; o.classList.add("pick");        // a short tick that the tap counted; right/wrong only at the end
+  setTimeout(() => { RUN.lock = false; RUN.i++; if (RUN.i < r.qs.length) drawQ(); else finish(); }, 160);
+});
+document.addEventListener("keydown", e => {
+  if ($("#run").classList.contains("hidden") || !RUN) return;
+  if (!$("#bdone") && /^[1-5]$/.test(e.key)) { const b = document.querySelector(`[data-o="${+e.key - 1}"]`); if (b) b.click(); }
+  if ($("#bdone") && e.key === "Enter") toQuestions();
+  if (/^[oO]$/.test(e.key)) document.querySelector('.opts.ox [data-o="0"]')?.click();
+  if (/^[xX]$/.test(e.key)) document.querySelector('.opts.ox [data-o="1"]')?.click();
+});
+
+// ---------- end ----------
+function finish() {
+  clearInterval(TICK);
+  const r = R[RUN.id], t = performance.now() - RUN.t0;
+  const s = r.qs.filter((q, i) => RUN.ans[i] === q.a).length, n = r.qs.length;
+  const rec = REC[r.id] = REC[r.id] || {}, old = rec.best;
+  const cur = { s, n, t, rt: RUN.rt };
+  const pb = better(cur, old);
+  rec.runs = (rec.runs || 0) + 1; if (pb) rec.best = cur; store.set("k6_rd", REC);
+  const d = (a, b) => { const x = Math.round((a - b) / 1000); return x === 0 ? "±0" : (x < 0 ? "−" : "+") + fmt(Math.abs(x) * 1000); };
+  const cmp = old ? `<div class="split">이전 PB: <b>${old.s}/${old.n}</b> · ${fmt(old.t)} (읽기 ${fmt(old.rt)})${old.s === s ? ` · 시간 <b class="${t < old.t ? "up" : "down"}">${d(t, old.t)}</b>` : ""}</div>` : "";
+  const wrong = r.qs.map((q, i) => ({ q, i })).filter(x => RUN.ans[x.i] !== x.q.a);
+  const optTxt = (q, i) => q.t === "ox" ? ["O", "X"][i] : (["①", "②", "③", "④", "⑤"][i] + " " + q.c[i]);
+  $("#end").innerHTML = `<div class="end"><h2>${pb ? (old ? "🏆 새 기록!" : "🏁 첫 기록!") : s === n ? "✓ 만점" : "끝!"}</h2></div>
+    <div class="tally"><div><b>${s}/${n}</b><span>점수</span></div><div><b>${fmt(t)}</b><span>전체 시간</span></div><div><b>${fmt(RUN.rt)}</b><span>읽기 시간</span></div></div>
+    ${cmp}
+    ${wrong.length ? `<div class="lbl">틀린 문제 · ${wrong.length}</div>` + wrong.map(({ q, i }) => {
+      const ev = (q.ev || []).map(id => sentOf(r, id)).filter(Boolean);
+      return `<div class="rv"><div lang="ko"><span class="k">${i + 1}.</span> ${esc(q.q)}</div>
+        <div class="w" lang="ko">내 답: ${esc(optTxt(q, RUN.ans[i]))}</div><div class="a" lang="ko">정답: ${esc(optTxt(q, q.a))}</div>
+        ${q.why ? `<div>${esc(q.why)}</div>` : ""}
+        ${ev.map(s => `<div class="e"><span lang="ko">${esc(s.k)}</span>${esc(s.e)}</div>`).join("")}</div>`;
+    }).join("") : '<div class="rv">전부 맞았어요. 다음 목표: 같은 점수로 더 빠르게.</div>'}
+    <button class="next" id="eagain">⏱ 다시 하기</button>
+    <button class="ghost" id="eread">📖 본문 다시 읽기</button>
+    <button class="ghost" id="ehome">목록으로</button>`;
+  show("end");
+}
+$("#end").addEventListener("click", e => {
+  if (e.target.id === "eagain") startRun(RUN.id);
+  if (e.target.id === "eread") openRead(RUN.id);
+  if (e.target.id === "ehome") home();
+});
+
+home();
+</script>
+</body>
+</html>
