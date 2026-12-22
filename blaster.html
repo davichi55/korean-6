@@ -386,6 +386,12 @@ const PALETTE=["#ff6b8a","#ffb454","#5be0a8","#5b8cff","#c98bff","#4fd6e0","#ff8
 
 function rnd(a,b){return a+Math.random()*(b-a);}
 function pick(arr){return arr[Math.floor(Math.random()*arr.length)];}
+// two words clash when one could pass as the right answer for the other: the same Korean word, or a shared meaning
+// (2026-12-23: 열정 is in 3과 twice, "passion; enthusiasm" and "passion", and one showed up as the wrong answer of the other)
+const mParts=s=>String(s||"").toLowerCase().split(/[;,；，、]/).map(x=>x.replace(/\(.*?\)/g,"").replace(/^to (be )?/,"").trim()).filter(Boolean);
+const kParts=k=>String(k||"").split("/").map(x=>x.trim()).filter(x=>/^[가-힣 ]{2,}$/.test(x));
+const shares=(a,b,f)=>{ const pa=f(a); return pa.length>0&&f(b).some(p=>pa.includes(p)); };
+const clash=(a,b)=>shares(a.kr,b.kr,kParts)||shares(a.en0,b.en0,mParts)||shares(a.en,b.en,mParts);
 
 function difficulty(){
   const lv=G.level;
@@ -418,6 +424,7 @@ function newRound(){
   while(chosen.length<choices && guard++<600){
     const c=pick(G.pool); const a=ansOf(c);
     if(used.has(a)) continue;
+    if(guard<500 && chosen.some(x=>clash(x,c))) continue; // no second right answer among the choices
     if(a.length>24 && guard<320) continue; // prefer shorter labels first
     used.add(a); chosen.push(c);
   }

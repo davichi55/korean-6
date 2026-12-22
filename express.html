@@ -144,7 +144,13 @@ const pick=a=>a[rnd(a.length)];
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem("k6ex_"+k)||"null");localStorage.setItem("k6ex_"+k,JSON.stringify(v));}catch(e){return null;}}
-function options(w){const WORDS=C.words, mw=mean(w), ok=x=>x!==w&&x.en!==w.en&&mean(x)!==mw;let s=WORDS.filter(x=>ok(x)&&x.grp===w.grp);if(s.length<3)s=WORDS.filter(ok);return shuffle([w,...shuffle(s).slice(0,3)]);}
+// two words clash when one could pass as the right answer for the other: the same Korean word, or a shared meaning
+// (2026-12-23: 열정 is in 3과 twice, "passion; enthusiasm" and "passion", and one showed up as the wrong answer of the other)
+const mParts=s=>String(s||"").toLowerCase().split(/[;,；，、]/).map(x=>x.replace(/\(.*?\)/g,"").replace(/^to (be )?/,"").trim()).filter(Boolean);
+const kParts=k=>String(k||"").split("/").map(x=>x.trim()).filter(x=>/^[가-힣 ]{2,}$/.test(x));
+const shares=(a,b,f)=>{ const pa=f(a); return pa.length>0&&f(b).some(p=>pa.includes(p)); };
+const clash=(a,b)=>shares(a.kr,b.kr,kParts)||shares(a.en,b.en,mParts)||shares(mean(a),mean(b),mParts);
+function options(w){const WORDS=C.words, mw=mean(w), ok=x=>x!==w&&x.en!==w.en&&mean(x)!==mw&&!clash(x,w);let s=WORDS.filter(x=>ok(x)&&x.grp===w.grp);if(s.length<3)s=WORDS.filter(ok);return shuffle([w,...shuffle(s).slice(0,3)]);}
 // save v3 (2026-12-21): the video lessons moved two to a chapter. An older v2 save (video lesson N under chapter N,
 // its ★ stages last) is carried over once, stage by stage; the old FINAL RUN records are for other word sets and are dropped.
 function fromV2(o){ const out=Object.assign({},o,{ch:{}}), all=CHAPTERS.flatMap(c=>c.stages.map((st,i)=>({n:c.n,i,st})));
