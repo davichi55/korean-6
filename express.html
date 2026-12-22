@@ -43,7 +43,7 @@ body{font:16px/1.4 "Atkinson Hyperlegible",system-ui,sans-serif;padding:14px max
 .stagesel{flex-direction:column;align-items:stretch;max-width:640px;margin-inline:auto}
 .secrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-start;width:100%;max-width:640px;margin:0 auto 6px}
 .secl{width:6.5em;text-align:left;font-size:14px;color:var(--cyan);font-weight:700}
-.secrow.opt .stg{opacity:.55}.secrow.opt .stg.lock{opacity:.25}.secl small{display:block;font:8px/1.8 "Press Start 2P";color:var(--dim)}
+.secrow.opt .stg{opacity:.55}.secl small{display:block;font:8px/1.8 "Press Start 2P";color:var(--dim)}
 .modesel{margin:10px 0 0}.mdb{font-size:13px}
 .pad{min-height:150px}
 .word.pop b{animation:pop .16s steps(3)}
@@ -72,7 +72,7 @@ body{font:16px/1.4 "Atkinson Hyperlegible",system-ui,sans-serif;padding:14px max
 .stagesel{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:10px 0}
 .stg{font:10px "Press Start 2P";background:#22104a;color:var(--ink);border:0;box-shadow:inset 0 0 0 3px #5b3a9e;padding:10px 8px;min-width:64px;cursor:pointer;line-height:1.7}
 .stg small{display:block;color:var(--gold);font-size:9px}
-.stg.lock{opacity:.35;pointer-events:none}.stg.cur{box-shadow:inset 0 0 0 3px var(--cyan)}
+.stg.cur{box-shadow:inset 0 0 0 3px var(--cyan)}
 .board{background:#000;border:4px solid #3a2a12;box-shadow:inset 0 0 0 2px #6b4a1a;padding:8px 10px;text-align:left;width:min(620px,100%);margin:6px auto}
 .board .row{display:grid;grid-template-columns:2.4em minmax(0,1fr) minmax(0,1.2fr);gap:10px;padding:3px 2px;border-bottom:1px dashed #3a2a12;align-items:baseline;animation:flip .35s steps(4)}
 .board .n{font:10px "Press Start 2P";color:#a87a2a}.board .k{font:900 18px "Noto Sans KR";color:var(--org)}.board .e{color:#ffd9a0;font-size:16px}
@@ -164,8 +164,7 @@ const need=i=>shown(C.stages[i])&&!skip(C.stages[i]);
 const sfx=()=>SAVE.exam?"_xv":"";
 const SHOWN=(c=C)=>c.stages.map((st,i)=>i).filter(i=>shown(c.stages[i]));
 const stNo=s=>SHOWN().indexOf(s)+1;
-function isOpen(i){ for(let j=0;j<i;j++) if(need(j)&&!((S().stars[j]||0)>0)) return false; return true; }
-function finalOpen(){ return C.stages.every((st,i)=>!need(i)||(S().stars[i]||0)>0); }
+// nothing is locked: every stage and the final run can be started at any time (2026-12-23)
 function finalWords(){ return C.stages.filter(st=>shown(st)&&!skip(st)).flatMap(st=>st.words); }
 function nextStage(s){ for(let i=s+1;i<C.stages.length;i++) if(need(i)) return i; return -1; }
 function wordHtml(w){ const L=w.kr.length, cls=L>18?" xl":L>10?" l":""; return `<b class="kr${cls}">${esc(w.kr)}</b><small>${esc(w.pos)}${esc(posLabel(w.pos))}</small>`; }
@@ -443,22 +442,22 @@ function hud(){
 function clearFx(){ foes=[]; lasers=[]; rockets=[]; decor=[]; parts=[]; rings=[]; pops=[]; }
 function lobby(){
   seqStop(); G=null; layers=0; vTarget=30; clearFx();
-  const sv=S(), fo=finalOpen(), fw=finalWords().length, x=sfx();
-  let cur=C.stages.findIndex((st,i)=>need(i)&&!(sv.stars[i]>0)&&isOpen(i)); if(cur<0){ cur=C.stages.length-1; while(cur>0&&!need(cur)) cur--; }
+  const sv=S(), fw=finalWords().length, x=sfx();
+  let cur=C.stages.findIndex((st,i)=>need(i)&&!(sv.stars[i]>0)); if(cur<0){ cur=C.stages.length-1; while(cur>0&&!need(cur)) cur--; }
   const chStars=c=>{ const s=SAVE.ch[c.n]; return s?SHOWN(c).reduce((a,i)=>a+(s.stars[i]||0),0):0; };
   const bh=sv.score["heaven"+x]||0, bl=sv.score["hell"+x]||0;
   let grid="", lastSec="";
   C.stages.forEach((st,i)=>{ if(!shown(st)) return; if(st.sec!==lastSec){ grid+=(lastSec?"</div>":"")+`<div class="secrow${skip(st)?" opt":""}"><span class="secl kr">${esc(st.sec)}${skip(st)?"<small>optional</small>":""}</span>`; lastSec=st.sec; }
-    const s=sv.stars[i]||0; grid+=`<button class="stg${isOpen(i)?"":" lock"}${i===cur?" cur":""}" data-s="${i}">${stNo(i)}<small>${"★".repeat(s)}${"☆".repeat(3-s)}</small></button>`; });
+    const s=sv.stars[i]||0; grid+=`<button class="stg${i===cur?" cur":""}" data-s="${i}">${stNo(i)}<small>${"★".repeat(s)}${"☆".repeat(3-s)}</small></button>`; });
   ov.hidden=false;
   ov.innerHTML=`<div><div class="title">WORD <span>EXPRESS</span></div>
     <div class="langsel">${LANGS.map(l=>`<button class="lgb${l[0]===LANG?" on":""}" data-l="${l[0]}">${l[1]}</button>`).join("")}</div>
     <div class="chsel">${CHAPTERS.map(c=>`<button class="chb${c===C?" on":""}" data-c="${c.n}"><b class="kr">${c.n}과</b><small>★${chStars(c)}/${SHOWN(c).length*3}</small></button>`).join("")}</div>
     <div class="langsel modesel"><button class="lgb mdb${SAVE.exam?"":" on"}" data-x="0">ALL WORDS</button><button class="lgb mdb${SAVE.exam?" on":""}" data-x="1">📝 EXAM FOCUS</button></div>
     <p class="kr" style="font-weight:700">${C.n}과 · ${esc(C.theme)} · ${SAVE.exam?fw+" exam words · "+SHOWN().filter(i=>need(i)).length+" stages":C.words.length+" words · "+SHOWN().length+" stages"}</p>
-    <div class="stagesel">${grid}</div><div class="secrow"><span class="secl kr">FINAL</span><button class="stg boss${fo?"":" lock"}" data-s="boss">FINAL<small>RUN</small></button></div></div>
+    <div class="stagesel">${grid}</div><div class="secrow"><span class="secl kr">FINAL</span><button class="stg boss" data-s="boss">FINAL<small>RUN</small></button></div></div>
     <button class="btn" id="go">▶ DEPART · STAGE ${stNo(cur)}</button>
-    <p style="font-size:14px">${fo?(x?"EXAM FINAL RUN open: "+fw+" exam words in one go (no 읽기+, only bold ★ video words)":"FINAL RUN open: all "+C.words.length+" words in one go"):(x?"Clear every exam stage of "+C.n+"과 (1★ each) to open its EXAM FINAL RUN"+(C.stages.some(st=>st.kind==="rp")?" · 읽기+ optional":""):"Clear every stage of "+C.n+"과 (1★ each) to open its FINAL RUN")}${bh||bl?` · best ☁ ${bh.toLocaleString("en")} · 🔥 ${bl.toLocaleString("en")}`:""}</p></div>`;
+    <p style="font-size:14px">${x?"EXAM FINAL RUN: "+fw+" exam words in one go (no 읽기+, only bold ★ video words)":"FINAL RUN: all "+C.words.length+" words in one go"}${bh||bl?` · best ☁ ${bh.toLocaleString("en")} · 🔥 ${bl.toLocaleString("en")}`:""}</p></div>`;
   ov.querySelectorAll(".stg").forEach(b=>b.onclick=()=>b.dataset.s==="boss"?bossIntro():stageIntro(+b.dataset.s));
   ov.querySelectorAll(".lgb").forEach(b=>b.onclick=()=>{ LANG=b.dataset.l; try{localStorage.setItem("k6_lang",LANG);}catch(e){} lobby(); });
   ov.querySelectorAll(".mdb").forEach(b=>b.onclick=()=>{ SAVE.exam=b.dataset.x==="1"; save(); lobby(); });
@@ -567,8 +566,8 @@ function arrive(){
     <div class="stars">${got.map(g=>`<span class="${g?"on":"off"}">★</span>`).join("")}</div>
     <p>${G.boss?"score "+G.score.toLocaleString("en")+" · ":""}${(t/1000).toFixed(1)}s ${old?(t<old.t?`· NEW RECORD (−${((old.t-t)/1000).toFixed(1)}s)`:`· ghost ${(old.t/1000).toFixed(1)}s`):""} · ${G.miss} slips · best streak ${G.maxStreak}</p>
     <p style="font-size:14px">★ arrive &nbsp; ★ no slips &nbsp; ★ ${old?"beat your ghost":"under "+(G.words.length*2.5)+"s"}</p>
-    ${G.boss||last?(last?`<button class="btn" id="go">${finalOpen()?"▶ FINAL RUN":"MENU"}</button>`:""):`<button class="btn" id="go">▶ NEXT STAGE</button>`}<button class="btn alt" id="re">↻ ${G.boss?"RIDE AGAIN":"RETRY"}</button><button class="btn alt" id="lb">MENU</button></div>`;
-  if($("go")) $("go").onclick=()=>last?(finalOpen()?bossIntro():lobby()):stageIntro(nx);
+    ${G.boss||last?(last?`<button class="btn" id="go">▶ FINAL RUN</button>`:""):`<button class="btn" id="go">▶ NEXT STAGE</button>`}<button class="btn alt" id="re">↻ ${G.boss?"RIDE AGAIN":"RETRY"}</button><button class="btn alt" id="lb">MENU</button></div>`;
+  if($("go")) $("go").onclick=()=>last?bossIntro():stageIntro(nx);
   $("re").onclick=()=>G.boss?run("boss",G.route):run(G.s); $("lb").onclick=lobby;
 }
 pad.addEventListener("click",e=>{const b=e.target.closest(".ans"); if(b) answer(+b.dataset.i);});
